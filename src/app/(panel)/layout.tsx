@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
   Activity,
+  BadgePercent,
   BarChart3,
   Gauge,
   Bell,
@@ -59,6 +60,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   alerts: BellRing,
   tickets: Ticket,
   campaigns: Megaphone,
+  coupons: BadgePercent,
   monitoring: Activity,
   didban: Gauge,
   notifications: Bell,

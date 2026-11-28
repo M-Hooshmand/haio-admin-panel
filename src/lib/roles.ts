@@ -193,6 +193,14 @@ export const NAV_ITEMS: NavItem[] = [
     group: "products",
   },
   {
+    key: "coupons",
+    href: "/coupons",
+    title: "کدهای تخفیف",
+    description: "ساخت کد تخفیف هر محصول، سقف مصرف و رصد استفاده",
+    roles: ["MANAGER", "SALES", "FINANCE"],
+    group: "products",
+  },
+  {
     key: "wordpress_report",
     href: "/wordpress-report",
     title: "گزارش هاست مدیریت‌شده",
