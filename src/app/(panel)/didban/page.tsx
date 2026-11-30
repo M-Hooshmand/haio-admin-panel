@@ -10,6 +10,7 @@ import {
   Gauge,
   Globe,
   Loader2,
+  Radar,
   RefreshCw,
   Search,
   Server,
@@ -20,6 +21,7 @@ import { api } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { ProbesPanel } from "./probes-panel"
 
 type Status = "up" | "down" | "degraded" | "pending" | "paused" | "unknown"
 
@@ -153,6 +155,7 @@ const TABS = [
   { key: "servers", label: "سرورها", icon: Server },
   { key: "clusters", label: "کلاسترها", icon: Boxes },
   { key: "incidents", label: "Incidentها", icon: AlertTriangle },
+  { key: "probes", label: "پروب‌ها", icon: Radar },
   { key: "plans", label: "پلن‌ها و مصرف", icon: TrendingUp },
 ] as const
 
@@ -272,6 +275,8 @@ export default function DidbanPanelPage() {
 
   const load = useCallback(
     async (key: TabKey, force = false) => {
+      // The probes tab loads and mutates its own registry.
+      if (key === "probes") return
       const fresh = Date.now() - (loadedAt[key] ?? 0) < CACHE_TTL_MS
       if (fresh && !force) return
       setLoading(true)
@@ -393,13 +398,15 @@ export default function DidbanPanelPage() {
             دیدبان
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            نمای کامل همهٔ سازمان‌ها: پروژه‌ها، مانیتورها، سرورها، کلاسترها، Incidentها و مصرف پیام
+            نمای کامل همهٔ سازمان‌ها: پروژه‌ها، مانیتورها، سرورها، کلاسترها، Incidentها، پروب‌ها و مصرف پیام
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load(tab, true)} disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          <span className="ms-2">به‌روزرسانی</span>
-        </Button>
+        {tab !== "probes" && (
+          <Button variant="outline" size="sm" onClick={() => void load(tab, true)} disabled={loading}>
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            <span className="ms-2">به‌روزرسانی</span>
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -806,6 +813,8 @@ export default function DidbanPanelPage() {
           </div>
         </>
       )}
+
+      {tab === "probes" && <ProbesPanel />}
 
       {tab === "plans" && overview && (
         <div className="space-y-4">
