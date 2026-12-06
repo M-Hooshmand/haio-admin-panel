@@ -143,6 +143,14 @@ export const NAV_ITEMS: NavItem[] = [
     group: "support",
   },
   {
+    key: "smartdesk",
+    href: "/smartdesk",
+    title: "انی دسک هوشمند",
+    description: "درخواست‌های پشتیبانی هوشمند، گفت‌وگو و پاسخ کارشناس",
+    roles: ["MANAGER", "OFFICE", "TECHNICAL"],
+    group: "support",
+  },
+  {
     key: "crm",
     href: "/crm",
     title: "پیگیری مشتریان",
