@@ -433,13 +433,6 @@ export function BrainMap({
   const coreHealthy = Boolean(system?.database?.ok && system?.cache?.ok)
   const workerPercent = layout.capacity > 0 ? (layout.activeWorkers / layout.capacity) * 100 : 0
   const pulses = pulsesPerMinute(tasksByProduct)
-  const productOrder = new Map(PRODUCTS.map((product, index) => [product.key, index]))
-  const sortedOnline = [...online].sort((a, b) => {
-    const left = productOrder.get(productForSection(a.current_section)) ?? 99
-    const right = productOrder.get(productForSection(b.current_section)) ?? 99
-    return left - right
-  })
-  const visibleOnline = sortedOnline.slice(0, 8)
 
   return (
     <section className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#04070f] text-white shadow-[0_30px_90px_-60px_rgba(0,0,0,0.95)]">
@@ -452,7 +445,7 @@ export function BrainMap({
           onMouseLeave={hideTip}
         >
           {/* Control-room ambience */}
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(30,58,138,0.28),transparent_52%),radial-gradient(circle_at_12%_16%,rgba(14,165,233,0.12),transparent_38%),radial-gradient(circle_at_88%_82%,rgba(168,85,247,0.12),transparent_42%)]" />
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(37,70,163,0.34),transparent_54%),radial-gradient(circle_at_10%_14%,rgba(14,165,233,0.16),transparent_38%),radial-gradient(circle_at_90%_84%,rgba(168,85,247,0.16),transparent_42%),radial-gradient(circle_at_86%_14%,rgba(56,189,248,0.1),transparent_34%)]" />
           <div className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:linear-gradient(rgba(148,163,184,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.06)_1px,transparent_1px)] [background-size:44px_44px]" />
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,transparent_0%,rgba(2,6,23,0.15)_48%,rgba(2,6,23,0.72)_100%)]" />
 
@@ -464,29 +457,31 @@ export function BrainMap({
           >
             <defs>
               <radialGradient id="core-aura">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.18} />
-                <stop offset="42%" stopColor="#4f46e5" stopOpacity={0.11} />
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.26} />
+                <stop offset="38%" stopColor="#6366f1" stopOpacity={0.16} />
+                <stop offset="70%" stopColor="#7c3aed" stopOpacity={0.08} />
                 <stop offset="100%" stopColor="#020617" stopOpacity={0} />
               </radialGradient>
               <radialGradient id="brain-fill" cx="50%" cy="42%" r="62%">
-                <stop offset="0%" stopColor="#312e81" stopOpacity={0.5} />
-                <stop offset="45%" stopColor="#1e1b4b" stopOpacity={0.62} />
-                <stop offset="100%" stopColor="#020617" stopOpacity={0.32} />
+                <stop offset="0%" stopColor="#4338ca" stopOpacity={0.62} />
+                <stop offset="45%" stopColor="#312e81" stopOpacity={0.72} />
+                <stop offset="100%" stopColor="#020617" stopOpacity={0.38} />
               </radialGradient>
               <radialGradient id="brain-core" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#a5f3fc" stopOpacity={0.42} />
-                <stop offset="38%" stopColor="#6366f1" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
+                <stop offset="0%" stopColor="#cffafe" stopOpacity={0.55} />
+                <stop offset="38%" stopColor="#818cf8" stopOpacity={0.4} />
+                <stop offset="100%" stopColor="#7c3aed" stopOpacity={0} />
               </radialGradient>
               <radialGradient id="core-inner">
-                <stop offset="0%" stopColor="#67e8f9" stopOpacity={0.3} />
-                <stop offset="55%" stopColor="#4f46e5" stopOpacity={0.12} />
+                <stop offset="0%" stopColor="#a5f3fc" stopOpacity={0.4} />
+                <stop offset="55%" stopColor="#6366f1" stopOpacity={0.16} />
                 <stop offset="100%" stopColor="#020617" stopOpacity={0} />
               </radialGradient>
               <linearGradient id="brain-edge" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#bae6fd" />
-                <stop offset="50%" stopColor="#a5b4fc" />
-                <stop offset="100%" stopColor="#38bdf8" />
+                <stop offset="0%" stopColor="#e0f2fe" />
+                <stop offset="30%" stopColor="#a5b4fc" />
+                <stop offset="65%" stopColor="#67e8f9" />
+                <stop offset="100%" stopColor="#c4b5fd" />
               </linearGradient>
               <filter id="brain-glow" x="-120%" y="-120%" width="340%" height="340%">
                 <feGaussianBlur stdDeviation="3.2" result="blur" />
@@ -600,6 +595,14 @@ export function BrainMap({
               </circle>
               <circle cx={CX} cy={CY} r={112} fill="#4338ca" opacity={0.12} filter="url(#core-blur)" />
               <circle cx={CX} cy={CY} r={104} fill="url(#core-inner)" />
+
+              {/* rotating aurora sweep */}
+              <circle cx={CX} cy={CY} r={120} fill="none" stroke="#67e8f9" strokeWidth={2.5} strokeLinecap="round" strokeDasharray="110 646" strokeOpacity={0.55} filter="url(#core-blur)">
+                <animateTransform attributeName="transform" type="rotate" from={`0 ${CX} ${CY}`} to={`360 ${CX} ${CY}`} dur="16s" repeatCount="indefinite" />
+              </circle>
+              <circle cx={CX} cy={CY} r={132} fill="none" stroke="#c4b5fd" strokeWidth={1.6} strokeLinecap="round" strokeDasharray="60 770" strokeOpacity={0.4} filter="url(#core-blur)">
+                <animateTransform attributeName="transform" type="rotate" from={`360 ${CX} ${CY}`} to={`0 ${CX} ${CY}`} dur="22s" repeatCount="indefinite" />
+              </circle>
 
               {/* orbital data planes */}
               <g fill="none" stroke="#38bdf8" strokeOpacity={0.13} strokeWidth={0.7}>
@@ -790,17 +793,25 @@ export function BrainMap({
                 onMouseLeave={hideTip}
               >
                 <div
-                  className="relative overflow-hidden rounded-lg border border-white/[0.12] bg-[#08111f]/95 px-3 pb-2 pt-2 backdrop-blur-md transition-colors duration-300 hover:border-white/15"
-                  style={{ boxShadow: "0 16px 40px -32px rgba(0,0,0,0.95)" }}
+                  className="relative overflow-hidden rounded-lg border border-white/[0.12] bg-[#08111f]/95 px-3 pb-2 pt-2 backdrop-blur-md transition-all duration-300 hover:border-white/20"
+                  style={{ boxShadow: `0 16px 40px -32px rgba(0,0,0,0.95), 0 0 26px -14px ${product.def.color}66` }}
                 >
+                  <div
+                    className="pointer-events-none absolute -left-8 -top-8 h-20 w-20 rounded-full blur-2xl"
+                    style={{ background: `${product.def.color}2b` }}
+                  />
                   <div
                     className="pointer-events-none absolute inset-y-0 right-0 w-px"
                     style={{ background: `linear-gradient(180deg, transparent, ${product.def.color}99, transparent)` }}
                   />
+                  <div
+                    className="pointer-events-none absolute inset-x-0 top-0 h-px"
+                    style={{ background: `linear-gradient(90deg, transparent, ${product.def.color}66, transparent)` }}
+                  />
                   <div className="flex items-center gap-2">
                     <span
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-white/10 bg-white/[0.03]"
-                      style={{ color: product.def.color }}
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border"
+                      style={{ color: product.def.color, borderColor: `${product.def.color}40`, backgroundColor: `${product.def.color}1a` }}
                     >
                       <Icon className="h-3.5 w-3.5" />
                     </span>
@@ -892,52 +903,6 @@ export function BrainMap({
                   <span className={cn("font-mono text-[11px] font-medium tabular-nums", row.tone)}>{row.value}</span>
                 </div>
               ))}
-            </div>
-          </div>
-
-          {/* online clients */}
-          <div className="pointer-events-none absolute right-4 top-4 z-30 hidden w-[244px] rounded-lg border border-white/[0.12] bg-[#070d18]/95 p-3 backdrop-blur-md sm:block" dir="rtl">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-slate-100">کاربران آنلاین</p>
-              <span className="flex items-center gap-1 font-mono text-[9px] text-emerald-300">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                {fa(onlineCount)}
-              </span>
-            </div>
-            <div className="mt-2.5 space-y-2 border-t border-white/[0.08] pt-2.5">
-              {visibleOnline.length === 0 ? (
-                <p className="py-3 text-center text-[10px] text-slate-500">کاربری آنلاین نیست.</p>
-              ) : (
-                visibleOnline.map((user) => {
-                  const key = productForSection(user.current_section)
-                  const product = PRODUCT_BY_KEY[key]
-                  const name = user.display_name || user.username || user.email || "کاربر"
-                  const initial = name.trim().charAt(0)
-                  return (
-                    <div key={user.id} className="flex items-center gap-2">
-                      <span
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold"
-                        style={{ borderColor: `${product.color}55`, backgroundColor: `${product.color}1a`, color: product.color }}
-                      >
-                        {initial}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[11.5px] font-medium leading-4 text-slate-100">{name}</p>
-                        <p className="truncate text-[9.5px] leading-3.5 text-slate-400">
-                          <span className="inline-flex items-center gap-1">
-                            <span className="h-1 w-1 rounded-full" style={{ backgroundColor: product.color }} />
-                            {product.label}
-                          </span>
-                          <span className="text-slate-600"> · {sectionLabel(user.current_section)}</span>
-                        </p>
-                      </div>
-                    </div>
-                  )
-                })
-              )}
-              {online.length > visibleOnline.length ? (
-                <p className="pt-1 text-center font-mono text-[9px] text-slate-500">+{fa(online.length - visibleOnline.length)}</p>
-              ) : null}
             </div>
           </div>
 
