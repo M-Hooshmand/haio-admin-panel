@@ -94,15 +94,23 @@ interface AgentModelOption {
   limited_regions: boolean
 }
 
+interface AgentVariantOption {
+  value: string
+  name: string
+}
+
 interface AgentModelSettings {
   model: string
   model_name: string
   fallback_model: string
   fallback_model_name: string
+  variant: string
+  variant_name: string
   last_model_used?: string
   last_model_used_name?: string
   last_used_at?: string | null
   models: AgentModelOption[]
+  variants: AgentVariantOption[]
   updated_at?: string | null
   updated_by_name?: string | null
 }
@@ -164,6 +172,7 @@ export default function TicketsPage() {
   const [agentModel, setAgentModel] = useState<AgentModelSettings | null>(null)
   const [modelDraft, setModelDraft] = useState("")
   const [fallbackDraft, setFallbackDraft] = useState("")
+  const [variantDraft, setVariantDraft] = useState("high")
   const [savingModel, setSavingModel] = useState(false)
   const [modelNotice, setModelNotice] = useState("")
 
@@ -192,6 +201,7 @@ export default function TicketsPage() {
       setAgentModel(data)
       setModelDraft(data.model)
       setFallbackDraft(data.fallback_model)
+      setVariantDraft(data.variant || "high")
     } catch {
       /* the selector is optional chrome — the queue still works */
     }
@@ -204,11 +214,13 @@ export default function TicketsPage() {
       const { data } = await api.patch<AgentModelSettings>("/panel/tickets/agent-model/", {
         model: modelDraft,
         fallback_model: fallbackDraft,
+        variant: variantDraft,
       })
       setAgentModel(data)
       setModelDraft(data.model)
       setFallbackDraft(data.fallback_model)
-      setModelNotice("مدل پاسخ‌دهنده ذخیره شد؛ از تیکت بعدی اعمال می‌شود.")
+      setVariantDraft(data.variant || "high")
+      setModelNotice("مدل و حالت پاسخ‌دهنده ذخیره شد؛ از تیکت بعدی اعمال می‌شود.")
     } catch (err) {
       setModelNotice(extractError(err))
     } finally {
@@ -295,6 +307,11 @@ export default function TicketsPage() {
               <div className="text-[11px] text-slate-500">مدل پاسخ‌دهنده تیکت‌ها</div>
               <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
                 <span>{agentModel?.model_name ?? "در حال دریافت…"}</span>
+                {agentModel ? (
+                  <span className="rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-normal text-indigo-700">
+                    حالت: {agentModel.variant_name}
+                  </span>
+                ) : null}
                 {agentModel?.last_model_used_name ? (
                   <span className="rounded-md bg-white/70 px-1.5 py-0.5 text-[10px] font-normal text-slate-500">
                     آخرین پاسخ: {agentModel.last_model_used_name}
@@ -338,13 +355,30 @@ export default function TicketsPage() {
                   ))}
                 </select>
               </label>
+              <label className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                حالت
+                <select
+                  value={variantDraft}
+                  onChange={(event) => setVariantDraft(event.target.value)}
+                  title="میزان تلاش استدلال مدل هنگام پاسخ دادن"
+                  className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-indigo-100"
+                >
+                  {agentModel.variants.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <Button
                 size="sm"
                 onClick={saveAgentModel}
                 disabled={
                   savingModel ||
                   !agentModel ||
-                  (modelDraft === agentModel.model && fallbackDraft === agentModel.fallback_model)
+                  (modelDraft === agentModel.model &&
+                    fallbackDraft === agentModel.fallback_model &&
+                    variantDraft === agentModel.variant)
                 }
               >
                 {savingModel ? (
