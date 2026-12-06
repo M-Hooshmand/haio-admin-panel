@@ -115,6 +115,14 @@ interface AgentModelSettings {
   updated_by_name?: string | null
 }
 
+// Rendered even before the backend exposes `variants`, so the selector never
+// disappears (or crashes) during a panel-first deploy.
+const FALLBACK_VARIANTS: AgentVariantOption[] = [
+  { value: "default", name: "پیش‌فرض" },
+  { value: "high", name: "High" },
+  { value: "max", name: "Max" },
+]
+
 const STATUS_STYLES: Record<string, string> = {
   "1": "bg-sky-50 text-sky-700 border-sky-200",
   "2": "bg-amber-50 text-amber-700 border-amber-200",
@@ -309,7 +317,7 @@ export default function TicketsPage() {
                 <span>{agentModel?.model_name ?? "در حال دریافت…"}</span>
                 {agentModel ? (
                   <span className="rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-normal text-indigo-700">
-                    حالت: {agentModel.variant_name}
+                    حالت: {agentModel.variant_name || agentModel.variant || "high"}
                   </span>
                 ) : null}
                 {agentModel?.last_model_used_name ? (
@@ -363,7 +371,7 @@ export default function TicketsPage() {
                   title="میزان تلاش استدلال مدل هنگام پاسخ دادن"
                   className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 outline-none focus:ring-2 focus:ring-indigo-100"
                 >
-                  {agentModel.variants.map((option) => (
+                  {(agentModel.variants?.length ? agentModel.variants : FALLBACK_VARIANTS).map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.name}
                     </option>
