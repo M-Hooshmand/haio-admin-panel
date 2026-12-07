@@ -193,6 +193,14 @@ export const NAV_ITEMS: NavItem[] = [
     group: "products",
   },
   {
+    key: "backups",
+    href: "/backups",
+    title: "بکاپ‌ها",
+    description: "نسخه‌های بکاپ ابری، صف اجرا، مصرف فضا و بازیابی",
+    roles: ["MANAGER", "TECHNICAL"],
+    group: "products",
+  },
+  {
     key: "haiogate",
     href: "/haiogate",
     title: "هایوگیت",
