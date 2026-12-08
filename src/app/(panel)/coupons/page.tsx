@@ -40,6 +40,9 @@ interface CouponRow {
   owner_customer_name: string | null
   owner_mobile: string | null
   discount_percent: number | null
+  commission_percent: number | null
+  commission_total: number
+  attributed_customers: number
   max_redemptions: number | null
   used_count: number
   remaining_redemptions: number | null
@@ -484,9 +487,17 @@ export default function CouponsPage() {
                     )}
                   </td>
                   <td className="px-4 py-3">
-                    <span className="text-base font-bold text-slate-900">
+                    <p className="text-base font-bold text-slate-900">
                       {row.discount_percent ?? 0}٪
-                    </span>
+                    </p>
+                    {row.commission_percent ? (
+                      <p className="mt-0.5 text-[11px] text-emerald-600">
+                        کمیسیون {row.commission_percent}٪
+                        {row.commission_total > 0
+                          ? ` · ${row.commission_total.toLocaleString("fa-IR")}`
+                          : ""}
+                      </p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -674,6 +685,11 @@ function CouponEditor({
   const [discountPercent, setDiscountPercent] = useState(
     String(coupon?.discount_percent ?? 20),
   )
+  const [commissionPercent, setCommissionPercent] = useState(
+    coupon?.commission_percent === null || coupon?.commission_percent === undefined
+      ? ""
+      : String(coupon.commission_percent),
+  )
   const [maxRedemptions, setMaxRedemptions] = useState(
     coupon?.max_redemptions === null || coupon?.max_redemptions === undefined
       ? ""
@@ -721,6 +737,8 @@ function CouponEditor({
       plan: supportsPlan && planId ? planId : null,
       owner: owner?.id ?? null,
       discount_percent: Number(discountPercent),
+      commission_percent:
+        commissionPercent === "" ? null : Number(commissionPercent),
       max_redemptions: maxRedemptions === "" ? null : Number(maxRedemptions),
       starts_at: startsAt ? `${startsAt}T00:00:00` : null,
       ends_at: endsAt ? `${endsAt}T23:59:59` : null,
@@ -832,8 +850,8 @@ function CouponEditor({
             ) : null}
           </Field>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="درصد تخفیف">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="درصد تخفیف خریدار">
               <Input
                 value={discountPercent}
                 onChange={(event) =>
@@ -844,6 +862,21 @@ function CouponEditor({
                 className="text-left"
                 placeholder="20"
               />
+            </Field>
+            <Field label="درصد کمیسیون معرف">
+              <Input
+                value={commissionPercent}
+                onChange={(event) =>
+                  setCommissionPercent(event.target.value.replace(/[^\d]/g, "").slice(0, 3))
+                }
+                inputMode="numeric"
+                dir="ltr"
+                className="text-left"
+                placeholder="خالی = بدون کمیسیون"
+              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                از مبلغ هر خرید بعدی همین محصول به کیف پول معرف واریز می‌شود.
+              </p>
             </Field>
             <Field label="سقف تعداد استفاده">
               <Input
