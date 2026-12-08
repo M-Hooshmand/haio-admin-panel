@@ -92,6 +92,7 @@ interface OptionsResponse {
 
 interface OwnerResult {
   id: number
+  user_id?: number
   name: string
   slug: string
   owner_name: string | null
@@ -363,7 +364,7 @@ export default function CouponsPage() {
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="جستجو در کد، نام یا آموزشگاه/مالک…"
+            placeholder="جستجو در کد، نام یا حساب معرف…"
             className="pr-9"
           />
         </div>
@@ -421,7 +422,7 @@ export default function CouponsPage() {
               <tr>
                 <th className="px-4 py-3 font-medium">کد / نام</th>
                 <th className="px-4 py-3 font-medium">محصول</th>
-                <th className="px-4 py-3 font-medium">آموزشگاه / مالک</th>
+                <th className="px-4 py-3 font-medium">حساب معرف</th>
                 <th className="px-4 py-3 font-medium">تخفیف</th>
                 <th className="px-4 py-3 font-medium">استفاده</th>
                 <th className="px-4 py-3 font-medium">تخفیف کل</th>
@@ -475,11 +476,11 @@ export default function CouponsPage() {
                     {row.owner_id ? (
                       <>
                         <p className="truncate text-xs font-medium text-slate-700">
-                          {row.owner_name}
+                          {row.owner_customer_name || row.owner_name || "—"}
+                          {row.owner_mobile ? ` · ${row.owner_mobile}` : ""}
                         </p>
                         <p className="mt-0.5 truncate text-[11px] text-slate-400">
-                          {row.owner_customer_name || "—"}
-                          {row.owner_mobile ? ` · ${row.owner_mobile}` : ""}
+                          کیف پول: {row.owner_name || "—"}
                         </p>
                       </>
                     ) : (
@@ -727,8 +728,12 @@ function CouponEditor({
   }, [ownerOpen, ownerSearch])
 
   const submit = async () => {
-    setSaving(true)
     setError("")
+    if (Number(commissionPercent || 0) > 0 && !owner) {
+      setError("برای پرداخت کمیسیون، حساب معرف را انتخاب کنید.")
+      return
+    }
+    setSaving(true)
     const payload: Record<string, unknown> = {
       name: name.trim(),
       slug: slug.trim().toLowerCase(),
@@ -904,14 +909,16 @@ function CouponEditor({
             </Field>
           </div>
 
-          <Field label="آموزشگاه / مالک گزارش (اختیاری)">
+          <Field label="حساب معرف (دریافت‌کننده کمیسیون)">
             {owner ? (
               <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-indigo-900">{owner.name}</p>
-                  <p className="truncate text-[11px] text-indigo-600">
-                    {owner.owner_name || "—"}
+                  <p className="truncate text-sm font-medium text-indigo-900">
+                    {owner.owner_name || owner.name}
                     {owner.owner_mobile ? ` · ${owner.owner_mobile}` : ""}
+                  </p>
+                  <p className="truncate text-[11px] text-indigo-600">
+                    کیف پول: {owner.name || "—"}
                   </p>
                 </div>
                 <button
@@ -930,7 +937,7 @@ function CouponEditor({
                     setOwnerOpen(true)
                   }}
                   onFocus={() => setOwnerOpen(true)}
-                  placeholder="جستجوی نام آموزشگاه، نام مالک یا موبایل…"
+                  placeholder="جستجوی نام حساب، موبایل یا ایمیل…"
                 />
                 {ownerOpen ? (
                   <div className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg">
@@ -947,10 +954,12 @@ function CouponEditor({
                         }}
                         className="block w-full border-b border-slate-50 px-3 py-2 text-right last:border-0 hover:bg-slate-50"
                       >
-                        <p className="text-xs font-medium text-slate-800">{item.name}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-400">
+                        <p className="text-xs font-medium text-slate-800">
                           {item.owner_name || "—"}
                           {item.owner_mobile ? ` · ${item.owner_mobile}` : ""}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-slate-400">
+                          کیف پول: {item.name || "—"}
                         </p>
                       </button>
                     ))}
@@ -966,7 +975,9 @@ function CouponEditor({
               </div>
             )}
             <p className="mt-1 text-[11px] text-slate-400">
-              مالک کد در پنل مشتری گزارش «چه کسی و روی چه محصولی استفاده کرد» را می‌بیند.
+              با نام، موبایل یا ایمیل حساب جستجو کنید. کمیسیون هر خرید به کیف پول همین حساب
+              اضافه می‌شود و خودش گزارش مصرف کد را در پنل مشتری می‌بیند. اگر کد فقط تخفیف
+              است، خالی بگذارید.
             </p>
           </Field>
 
