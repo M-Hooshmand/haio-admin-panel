@@ -293,6 +293,14 @@ export const NAV_ITEMS: NavItem[] = [
     group: "infra",
   },
   {
+    key: "deploys",
+    href: "/deploys",
+    title: "وضعیت دیپلوی‌ها و بیلدها",
+    description: "دادهٔ زندهٔ GitHub Actions: چه چیزی در حال بیلد و دیپلوی است",
+    roles: ["MANAGER", "TECHNICAL"],
+    group: "infra",
+  },
+  {
     key: "monitoring",
     href: "/monitoring",
     title: "مونیتورینگ کاربران",
