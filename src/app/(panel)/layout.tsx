@@ -37,6 +37,7 @@ import {
   Ticket,
   Users,
   ClipboardList,
+  Wallet,
   X,
 } from "lucide-react"
 import { useAuthStore } from "@/stores/auth-store"
@@ -56,6 +57,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   invoices: ReceiptText,
   proforma: FileText,
   dedicated: Server,
+  expenses: Wallet,
   haioflash: Cpu,
   haiogate: ShieldCheck,
   crm: Headset,

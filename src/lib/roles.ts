@@ -282,6 +282,14 @@ export const NAV_ITEMS: NavItem[] = [
     roles: ["MANAGER", "SALES", "FINANCE"],
     group: "finance",
   },
+  {
+    key: "expenses",
+    href: "/expenses",
+    title: "هزینه‌های زیرساخت",
+    description: "فاکتور تأمین‌کننده‌ها، مبلغ، مهلت پرداخت و یادآوری تمدید در بله",
+    roles: ["MANAGER", "FINANCE", "TECHNICAL"],
+    group: "finance",
+  },
 
   // ── زیرساخت ────────────────────────────────────────────────────
   {
