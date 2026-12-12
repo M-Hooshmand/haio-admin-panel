@@ -14,6 +14,7 @@ import {
   BrainCircuit,
   Building2,
   Cpu,
+  Calculator,
   CloudCog,
   CreditCard,
   LayoutDashboard,
@@ -50,6 +51,7 @@ import { CloudzyStatusWidget } from "@/components/cloudzy-status"
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
   tasks: ClipboardList,
+  sepidar: Calculator,
   cdn: CloudCog,
   users: Users,
   organizations: Building2,

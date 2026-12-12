@@ -243,6 +243,14 @@ export const NAV_ITEMS: NavItem[] = [
 
   // ── مالی و اداری ───────────────────────────────────────────────
   {
+    key: "sepidar",
+    href: "/sepidar",
+    title: "سپیدار",
+    description: "اسناد حسابداری، تراز آزمایشی، ترازنامه و سود و زیان از کیس سپیدار",
+    roles: ["MANAGER", "FINANCE", "OFFICE"],
+    group: "finance",
+  },
+  {
     key: "invoices",
     href: "/invoices",
     title: "فاکتورها",

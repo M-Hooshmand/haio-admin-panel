@@ -159,21 +159,32 @@ export default function BackupServicesPage() {
             className="w-64 ps-8"
           />
         </div>
-        <select
-          value={kind}
-          onChange={(event) => {
-            setPage(1)
-            setKind(event.target.value)
-          }}
-          className="h-9 rounded-md border bg-background px-2 text-sm"
-        >
-          <option value="">همهٔ محصولات</option>
-          {Object.entries(PRODUCT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label} ({data?.counts[value] ?? 0})
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap gap-1">
+          {[{ key: "", label: "همهٔ محصولات" }, ...Object.entries(PRODUCT_LABELS).map(([key, label]) => ({ key, label }))].map(
+            (tab) => (
+              <button
+                key={tab.key || "all"}
+                onClick={() => {
+                  setPage(1)
+                  setKind(tab.key)
+                }}
+                className={cn(
+                  "rounded-md border px-3 py-1.5 text-sm",
+                  kind === tab.key
+                    ? "border-indigo-500 bg-indigo-50 font-medium text-indigo-700"
+                    : "bg-white text-slate-600 hover:bg-slate-50",
+                )}
+              >
+                {tab.label}
+                {tab.key ? (
+                  <span className="ms-1 text-xs text-slate-400">
+                    {data?.counts[tab.key] ?? 0}
+                  </span>
+                ) : null}
+              </button>
+            ),
+          )}
+        </div>
         <span className="text-xs text-muted-foreground">{data?.total ?? 0} سرویس</span>
       </div>
 
