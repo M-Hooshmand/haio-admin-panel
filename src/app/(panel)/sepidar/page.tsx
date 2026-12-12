@@ -185,6 +185,7 @@ const GROUP_LABELS: Record<string, string> = {
   equity: "سرمایه",
   revenue: "درآمد",
   expense: "هزینه",
+  memo: "انتظامی",
   unknown: "نامشخص",
 }
 
@@ -534,7 +535,7 @@ export default function SepidarPage() {
               onChange={(event) => setFiscalYear(event.target.value)}
               className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
             >
-              <option value="">همهٔ سال‌های مالی</option>
+              <option value="">سال مالی جاری</option>
               {fiscalYears.map((fy) => (
                 <option key={fy.fiscal_year_id} value={fy.fiscal_year_id}>
                   سال مالی {fy.title}
