@@ -578,6 +578,12 @@ export default function SepidarPage() {
         ))}
       </div>
 
+      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
+        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        تمام مبالغ به <strong className="font-semibold text-slate-700">ریال</strong> و کامل (بدون گرد کردن و بدون
+        کسر ارقام) نمایش داده می‌شود؛ منبع اعداد: دیتابیس سپیدار (واحد پایه: ریال).
+      </div>
+
       {/* ---------------------------------------------------------------- */}
       {tab === "overview" ? (
         <div className="space-y-4">
@@ -810,8 +816,8 @@ export default function SepidarPage() {
                     <th className="px-3 py-2 font-medium">شماره</th>
                     <th className="px-3 py-2 font-medium">تاریخ</th>
                     <th className="px-3 py-2 font-medium">شرح</th>
-                    <th className="px-3 py-2 font-medium">بدهکار</th>
-                    <th className="px-3 py-2 font-medium">بستانکار</th>
+                    <th className="px-3 py-2 font-medium">بدهکار (ریال)</th>
+                    <th className="px-3 py-2 font-medium">بستانکار (ریال)</th>
                     <th className="px-3 py-2 font-medium">ردیف</th>
                     <th className="px-3 py-2 font-medium">وضعیت</th>
                     <th className="px-3 py-2" />
@@ -875,7 +881,7 @@ export default function SepidarPage() {
           <div className="flex items-center justify-between px-5 py-3">
             <h2 className="text-sm font-semibold text-slate-800">تراز آزمایشی</h2>
             <span className="text-xs text-slate-500">
-              جمع بدهکار {money(ledger?.total_debit)} · جمع بستانکار {money(ledger?.total_credit)}
+              جمع بدهکار {money(ledger?.total_debit)} ریال · جمع بستانکار {money(ledger?.total_credit)} ریال
             </span>
           </div>
           {loading ? (
@@ -888,9 +894,9 @@ export default function SepidarPage() {
                     <th className="px-4 py-2 font-medium">کد</th>
                     <th className="px-4 py-2 font-medium">عنوان حساب</th>
                     <th className="px-4 py-2 font-medium">گروه</th>
-                    <th className="px-4 py-2 font-medium">بدهکار</th>
-                    <th className="px-4 py-2 font-medium">بستانکار</th>
-                    <th className="px-4 py-2 font-medium">مانده</th>
+                    <th className="px-4 py-2 font-medium">بدهکار (ریال)</th>
+                    <th className="px-4 py-2 font-medium">بستانکار (ریال)</th>
+                    <th className="px-4 py-2 font-medium">مانده (ریال)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -927,7 +933,7 @@ export default function SepidarPage() {
             <Stat
               label="سرمایه + سود"
               value={money((sheet?.total_equity ?? 0) + (sheet?.net_profit ?? 0))}
-              hint={`سود دوره: ${money(sheet?.net_profit)}`}
+              hint={`سود دوره: ${money(sheet?.net_profit)} ریال`}
               icon={Scale}
               tone="emerald"
             />
@@ -978,7 +984,7 @@ export default function SepidarPage() {
             <Stat
               label="سود / زیان دوره"
               value={money(pnl?.net)}
-              hint={(pnl?.net ?? 0) >= 0 ? "سود" : "زیان"}
+              hint={(pnl?.net ?? 0) >= 0 ? "سود (ریال)" : "زیان (ریال)"}
               icon={Calculator}
               tone="indigo"
             />
@@ -1183,8 +1189,8 @@ export default function SepidarPage() {
                         <th className="px-4 py-2 font-medium">کد</th>
                         <th className="px-4 py-2 font-medium">حساب</th>
                         <th className="px-4 py-2 font-medium">شرح</th>
-                        <th className="px-4 py-2 font-medium">بدهکار</th>
-                        <th className="px-4 py-2 font-medium">بستانکار</th>
+                        <th className="px-4 py-2 font-medium">بدهکار (ریال)</th>
+                        <th className="px-4 py-2 font-medium">بستانکار (ریال)</th>
                       </tr>
                     </thead>
                     <tbody>
