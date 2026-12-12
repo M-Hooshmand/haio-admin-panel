@@ -25,7 +25,6 @@ interface BackupRow {
   size_display: string
   status: string
   trigger: string
-  mode?: string
   error: string
   artifact_id: string | null
   can_restore: boolean
@@ -93,6 +92,50 @@ interface PlanOption {
   is_active: boolean
 }
 
+interface ScheduleRow {
+  vm: {
+    id: string
+    name: string
+    microvm_id: string
+    ip_address: string
+    status: string
+    node: string
+  }
+  organization: { id: string; name: string }
+  owner: { email: string }
+  policy: {
+    status: string
+    plan_code: string
+    plan_name: string
+    interval_minutes: number
+    retention_count: number
+    next_run_at: string | null
+    paid_until: string | null
+  } | null
+}
+
+interface ScheduleResponse {
+  items: ScheduleRow[]
+  plans: PlanOption[]
+  page: number
+  page_size: number
+  total: number
+}
+
+const FREQUENCY_LABELS: Record<number, string> = {
+  60: "هر ساعت",
+  180: "هر ۳ ساعت",
+  360: "هر ۶ ساعت",
+  720: "هر ۱۲ ساعت",
+  1440: "روزانه",
+  10080: "هفتگی",
+  43200: "ماهانه",
+}
+
+function frequencyLabel(minutes: number): string {
+  return FREQUENCY_LABELS[minutes] ?? `هر ${minutes} دقیقه`
+}
+
 function formatBytes(bytes: number | null): string {
   if (!bytes || bytes <= 0) return "0 B"
   const units = ["B", "KB", "MB", "GB", "TB"]
@@ -123,6 +166,245 @@ function Stat({
   )
 }
 
+function SchedulePanel() {
+  const [data, setData] = useState<ScheduleResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState("")
+  const [saving, setSaving] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [choice, setChoice] = useState<Record<string, string>>({})
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await api.get<ScheduleResponse>("/panel/backups/schedules/", {
+        params: { page, search: search || undefined },
+      })
+      setData(res.data)
+      setChoice((prev) => {
+        const next = { ...prev }
+        for (const item of res.data.items) {
+          if (!next[item.vm.id]) {
+            next[item.vm.id] = item.policy?.plan_code ?? "m1"
+          }
+        }
+        return next
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "خطا در دریافت زمان‌بندی‌ها")
+    } finally {
+      setLoading(false)
+    }
+  }, [page, search])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function save(row: ScheduleRow, enabled = true) {
+    const code = choice[row.vm.id] ?? row.policy?.plan_code ?? "m1"
+    setSaving(row.vm.id)
+    setNotice(null)
+    try {
+      await api.post("/panel/backups/schedules/", {
+        vm_id: row.vm.id,
+        plan_code: code,
+        enabled,
+      })
+      setNotice(
+        enabled
+          ? `زمان‌بندی ${row.vm.name} روی «${frequencyLabel(
+              data?.plans.find((p) => p.code === code)?.interval_minutes ?? 0,
+            )}» ذخیره شد؛ اجرای بعدی تا ۲ دقیقهٔ آینده.`
+          : `بکاپ ${row.vm.name} متوقف شد.`,
+      )
+      void load()
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : "ذخیرهٔ زمان‌بندی ناموفق بود")
+    } finally {
+      setSaving(null)
+    }
+  }
+
+  const plans = data?.plans ?? []
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1
+
+  return (
+    <div className="space-y-3 rounded-lg border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold">زمان‌بندی بکاپ هر سرویس</h2>
+          <p className="text-xs text-muted-foreground">
+            فرکانس هر ماشین را دستی انتخاب کن؛ تغییر بدون فاکتور و بلافاصله اعمال می‌شود.
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => void load()} disabled={loading}>
+          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+        </Button>
+      </div>
+
+      <div className="relative">
+        <Search className="absolute start-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(e) => {
+            setPage(1)
+            setSearch(e.target.value)
+          }}
+          placeholder="جست‌وجوی ماشین، سازمان یا ایمیل"
+          className="w-64 ps-8"
+        />
+      </div>
+
+      {notice && (
+        <div className="rounded-md border bg-muted/50 px-3 py-2 text-sm">{notice}</div>
+      )}
+      {error && (
+        <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {error}
+        </div>
+      )}
+
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm">
+          <thead className="bg-muted/50 text-xs text-muted-foreground">
+            <tr>
+              <th className="px-3 py-2 text-start font-medium">محصول</th>
+              <th className="px-3 py-2 text-start font-medium">ماشین</th>
+              <th className="px-3 py-2 text-start font-medium">مشتری</th>
+              <th className="px-3 py-2 text-start font-medium">زمان‌بندی فعلی</th>
+              <th className="px-3 py-2 text-start font-medium">اجرای بعدی</th>
+              <th className="px-3 py-2 text-start font-medium">تغییر فرکانس</th>
+              <th className="px-3 py-2 text-end font-medium">اقدام</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && (
+              <tr>
+                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                  <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                </td>
+              </tr>
+            )}
+            {!loading && data?.items.length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                  ماشینی پیدا نشد.
+                </td>
+              </tr>
+            )}
+            {!loading &&
+              data?.items.map((row) => {
+                const paused = row.policy?.status !== "active"
+                return (
+                  <tr key={row.vm.id} className="border-t">
+                    <td className="px-3 py-2">
+                      <div className="font-medium">{row.vm.name}</div>
+                      <div className="text-xs text-muted-foreground" dir="ltr">
+                        {row.vm.microvm_id} · {row.vm.node}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-xs">
+                      <div>{row.organization.name}</div>
+                      <div className="text-muted-foreground" dir="ltr">
+                        {row.owner.email}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-xs">
+                      {row.policy ? (
+                        <>
+                          <div>{frequencyLabel(row.policy.interval_minutes)}</div>
+                          {paused && (
+                            <span className="text-destructive">متوقف</span>
+                          )}
+                          {row.policy.paid_until && (
+                            <div className="text-muted-foreground">
+                              پرداختی تا{" "}
+                              {new Date(row.policy.paid_until).toLocaleDateString("fa-IR")}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">بدون سیاست</span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
+                      {row.policy?.next_run_at
+                        ? new Date(row.policy.next_run_at).toLocaleString("fa-IR")
+                        : "—"}
+                    </td>
+                    <td className="px-3 py-2">
+                      <select
+                        value={choice[row.vm.id] ?? row.policy?.plan_code ?? "m1"}
+                        onChange={(e) =>
+                          setChoice((prev) => ({ ...prev, [row.vm.id]: e.target.value }))
+                        }
+                        className="h-9 rounded-md border bg-background px-2 text-sm"
+                      >
+                        {plans.map((plan) => (
+                          <option key={plan.code} value={plan.code}>
+                            {frequencyLabel(plan.interval_minutes)}
+                            {plan.is_active ? "" : " (بازنشسته)"}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-3 py-2">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          size="sm"
+                          disabled={saving === row.vm.id}
+                          onClick={() => void save(row, true)}
+                        >
+                          ذخیره
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={saving === row.vm.id}
+                          onClick={() => void save(row, paused)}
+                        >
+                          {paused ? "فعال‌سازی" : "توقف"}
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-muted-foreground">
+          صفحهٔ {page} از {pages} · {data?.total ?? 0} سرویس
+        </span>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page <= 1 || loading}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            قبلی
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page >= pages || loading}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            بعدی
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function BackupsPage() {
   const [data, setData] = useState<BackupResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -134,6 +416,7 @@ export default function BackupsPage() {
   const [acting, setActing] = useState<string | null>(null)
   const [restoreRow, setRestoreRow] = useState<BackupRow | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [showSchedule, setShowSchedule] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -203,12 +486,14 @@ export default function BackupsPage() {
           <RefreshCw className={cn("me-1 h-4 w-4", loading && "animate-spin")} />
           به‌روزرسانی
         </Button>
-        <Link href="/backups/schedules">
-          <Button variant="outline" size="sm">
-            <CalendarClock className="me-1 h-4 w-4" />
-            تنظیمات زمان‌بندی
-          </Button>
-        </Link>
+        <Button
+          variant={showSchedule ? "primary" : "outline"}
+          size="sm"
+          onClick={() => setShowSchedule((v) => !v)}
+        >
+          <CalendarClock className="me-1 h-4 w-4" />
+          تنظیمات زمان‌بندی
+        </Button>
         <Link href="/backups/services">
           <Button variant="outline" size="sm">
             <Database className="me-1 h-4 w-4" />
@@ -216,6 +501,8 @@ export default function BackupsPage() {
           </Button>
         </Link>
       </div>
+
+      {showSchedule && <SchedulePanel />}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
@@ -288,27 +575,21 @@ export default function BackupsPage() {
           <option value="active">در حال اجرا</option>
           <option value="failed">ناموفق</option>
         </select>
-        <div className="flex flex-wrap gap-1">
-          {[{ key: "", label: "همهٔ محصولات" }, ...PRODUCT_ORDER.map((k) => ({ key: k, label: PRODUCT_LABELS[k] }))].map(
-            (tab) => (
-              <button
-                key={tab.key || "all"}
-                onClick={() => {
-                  setPage(1)
-                  setServiceKind(tab.key)
-                }}
-                className={cn(
-                  "rounded-md border px-3 py-1.5 text-sm",
-                  serviceKind === tab.key
-                    ? "border-indigo-500 bg-indigo-50 font-medium text-indigo-700"
-                    : "bg-white text-slate-600 hover:bg-slate-50",
-                )}
-              >
-                {tab.label}
-              </button>
-            ),
-          )}
-        </div>
+        <select
+          value={serviceKind}
+          onChange={(e) => {
+            setPage(1)
+            setServiceKind(e.target.value)
+          }}
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+        >
+          <option value="">همهٔ محصولات</option>
+          {PRODUCT_ORDER.map((kind) => (
+            <option key={kind} value={kind}>
+              {PRODUCT_LABELS[kind]}
+            </option>
+          ))}
+        </select>
         <span className="text-xs text-muted-foreground">{data?.total ?? 0} نتیجه</span>
       </div>
 
@@ -378,14 +659,7 @@ export default function BackupsPage() {
                     </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">{row.size_display}</td>
-                  <td className="px-3 py-2 text-xs">
-                    <div>{row.plan || "—"}</div>
-                    {row.mode ? (
-                      <div className="text-muted-foreground">
-                        {row.mode === "full" ? "کامل" : "افزایشی"}
-                      </div>
-                    ) : null}
-                  </td>
+                  <td className="px-3 py-2 text-xs">{row.plan || "—"}</td>
                   <td className="px-3 py-2">
                     <span
                       className={cn(
