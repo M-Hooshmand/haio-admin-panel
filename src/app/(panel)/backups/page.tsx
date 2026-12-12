@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import {
   CalendarClock,
   CloudUpload,
@@ -26,6 +27,9 @@ interface BackupRow {
   trigger: string
   error: string
   artifact_id: string | null
+  can_restore: boolean
+  service_kind: string
+  service: { kind: string; id: string; name: string; detail: string }
   vm: { id: string; name: string; microvm_id: string; ip_address: string; node: string }
   organization: { id: string; name: string }
   owner: { email: string; name: string }
@@ -43,6 +47,7 @@ interface BackupResponse {
     policies: { active: number; total: number }
     jobs: { running: number; failed_24h: number }
     storage_free_bytes: number | null
+    by_kind?: Record<string, { artifacts: number; bytes: number; policies: number }>
   }
 }
 
@@ -54,6 +59,22 @@ const STATUS_LABELS: Record<string, string> = {
   completed: "موفق",
   failed: "ناموفق",
   canceled: "لغو‌شده",
+}
+
+const PRODUCT_LABELS: Record<string, string> = {
+  flash_vm: "هایوفلش",
+  wordpress_site: "وردپرس",
+  android_device: "اندروید ابری",
+  paas_app: "PaaS",
+}
+
+const PRODUCT_ORDER = ["flash_vm", "wordpress_site", "android_device", "paas_app"]
+
+const PRODUCT_STYLES: Record<string, string> = {
+  flash_vm: "bg-sky-500/10 text-sky-600",
+  wordpress_site: "bg-indigo-500/10 text-indigo-600",
+  android_device: "bg-emerald-500/10 text-emerald-600",
+  paas_app: "bg-amber-500/10 text-amber-600",
 }
 
 const STATUS_STYLES: Record<string, string> = {
@@ -251,6 +272,7 @@ function SchedulePanel() {
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
+              <th className="px-3 py-2 text-start font-medium">محصول</th>
               <th className="px-3 py-2 text-start font-medium">ماشین</th>
               <th className="px-3 py-2 text-start font-medium">مشتری</th>
               <th className="px-3 py-2 text-start font-medium">زمان‌بندی فعلی</th>
@@ -389,6 +411,7 @@ export default function BackupsPage() {
   const [error, setError] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState("")
+  const [serviceKind, setServiceKind] = useState("")
   const [search, setSearch] = useState("")
   const [acting, setActing] = useState<string | null>(null)
   const [restoreRow, setRestoreRow] = useState<BackupRow | null>(null)
@@ -400,7 +423,12 @@ export default function BackupsPage() {
     setError(null)
     try {
       const res = await api.get<BackupResponse>("/panel/backups/", {
-        params: { page, status: status || undefined, search: search || undefined },
+        params: {
+          page,
+          status: status || undefined,
+          service_kind: serviceKind || undefined,
+          search: search || undefined,
+        },
       })
       setData(res.data)
     } catch (e) {
@@ -408,7 +436,7 @@ export default function BackupsPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, status, search])
+  }, [page, status, serviceKind, search])
 
   useEffect(() => {
     void load()
@@ -466,6 +494,12 @@ export default function BackupsPage() {
           <CalendarClock className="me-1 h-4 w-4" />
           تنظیمات زمان‌بندی
         </Button>
+        <Link href="/backups/services">
+          <Button variant="outline" size="sm">
+            <Database className="me-1 h-4 w-4" />
+            سرویس‌ها
+          </Button>
+        </Link>
       </div>
 
       {showSchedule && <SchedulePanel />}
@@ -495,6 +529,27 @@ export default function BackupsPage() {
         />
       </div>
 
+      {stats?.by_kind && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {PRODUCT_ORDER.map((kind) => {
+            const row = stats.by_kind?.[kind]
+            if (!row) return null
+            return (
+              <span
+                key={kind}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full px-2.5 py-1",
+                  PRODUCT_STYLES[kind] ?? "bg-muted text-muted-foreground",
+                )}
+              >
+                <span className="font-medium">{PRODUCT_LABELS[kind]}</span>
+                <span dir="ltr">{row.artifacts} نسخه · {formatBytes(row.bytes)}</span>
+              </span>
+            )
+          })}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
           <Search className="absolute start-2 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -519,6 +574,21 @@ export default function BackupsPage() {
           <option value="">همهٔ وضعیت‌ها</option>
           <option value="active">در حال اجرا</option>
           <option value="failed">ناموفق</option>
+        </select>
+        <select
+          value={serviceKind}
+          onChange={(e) => {
+            setPage(1)
+            setServiceKind(e.target.value)
+          }}
+          className="h-9 rounded-md border bg-background px-3 text-sm"
+        >
+          <option value="">همهٔ محصولات</option>
+          {PRODUCT_ORDER.map((kind) => (
+            <option key={kind} value={kind}>
+              {PRODUCT_LABELS[kind]}
+            </option>
+          ))}
         </select>
         <span className="text-xs text-muted-foreground">{data?.total ?? 0} نتیجه</span>
       </div>
@@ -548,14 +618,14 @@ export default function BackupsPage() {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
+                <td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
                   <Loader2 className="mx-auto h-5 w-5 animate-spin" />
                 </td>
               </tr>
             )}
             {!loading && data?.items.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-3 py-10 text-center text-muted-foreground">
+                <td colSpan={8} className="px-3 py-10 text-center text-muted-foreground">
                   بکاپی پیدا نشد.
                 </td>
               </tr>
@@ -565,6 +635,16 @@ export default function BackupsPage() {
                 <tr key={row.id} className="border-t">
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
                     {new Date(row.created_at).toLocaleString("fa-IR")}
+                  </td>
+                  <td className="px-3 py-2">
+                    <span
+                      className={cn(
+                        "inline-flex rounded-full px-2 py-0.5 text-xs",
+                        PRODUCT_STYLES[row.service_kind] ?? "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {PRODUCT_LABELS[row.service_kind] ?? "سایر"}
+                    </span>
                   </td>
                   <td className="px-3 py-2">
                     <div className="font-medium">{row.vm.name}</div>
@@ -603,18 +683,26 @@ export default function BackupsPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        disabled={acting === row.id}
+                        disabled={acting === row.id || row.service_kind !== "flash_vm"}
                         onClick={() => void runBackup(row)}
-                        title="بکاپ فوری"
+                        title={
+                          row.service_kind === "flash_vm"
+                            ? "بکاپ فوری"
+                            : "اجرای فوری فعلاً برای سرورهای هایوفلش فعال است"
+                        }
                       >
                         <CloudUpload className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={acting === row.id || !row.artifact_id}
+                        disabled={acting === row.id || !row.can_restore}
                         onClick={() => setRestoreRow(row)}
-                        title={row.artifact_id ? "بازیابی این نسخه" : "این اجرا نسخه‌ای برای بازیابی ندارد"}
+                        title={
+                          row.can_restore
+                            ? "بازیابی این نسخه"
+                            : "این اجرا نسخه‌ای برای بازیابی ندارد"
+                        }
                       >
                         <RotateCcw className="me-1 h-3.5 w-3.5" />
                         بازیابی
