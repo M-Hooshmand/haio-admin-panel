@@ -9,8 +9,13 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  FilePlus2,
   FileSpreadsheet,
   Landmark,
+  Banknote,
+  Plus,
+  Trash2,
+  Send,
   Loader2,
   Play,
   RefreshCw,
@@ -167,11 +172,48 @@ interface Paged<T> {
   results: T[]
 }
 
-type Tab = "overview" | "vouchers" | "ledger" | "sheet" | "pnl" | "accounts" | "parties"
+interface DashboardData {
+  fiscal_year_id: number | null
+  totals: {
+    vouchers: number
+    voucher_items: number
+    debit: number
+    credit: number
+    accounts: number
+    parties: number
+    dls: number
+  }
+  monthly: { month: string | null; count: number; debit: number }[]
+  groups: { group: string; debit: number; credit: number; balance: number }[]
+  top_accounts: { account_ref: number; code: string; title: string; debit: number; credit: number; balance: number }[]
+  banks: { dl_id: number; code: string; title: string; debit: number; credit: number; balance: number }[]
+  first_voucher_date: string | null
+  last_voucher_date: string | null
+  last_voucher: { number: number | null; date: string | null; total_debit: number } | null
+}
+
+interface DLRow {
+  dl_id: number
+  code: string
+  title: string
+  type: number
+  is_active: boolean
+}
+
+interface AccountOption {
+  account_id: number
+  code: string
+  title: string
+  has_dl: boolean
+  is_active: boolean
+}
+
+type Tab = "overview" | "vouchers" | "new" | "ledger" | "sheet" | "pnl" | "accounts" | "parties"
 
 const TABS: { key: Tab; label: string; icon: typeof Activity }[] = [
   { key: "overview", label: "نمای کلی", icon: Activity },
   { key: "vouchers", label: "اسناد حسابداری", icon: FileSpreadsheet },
+  { key: "new", label: "سند جدید", icon: FilePlus2 },
   { key: "ledger", label: "تراز آزمایشی", icon: Scale },
   { key: "sheet", label: "ترازنامه", icon: Landmark },
   { key: "pnl", label: "سود و زیان", icon: TrendingUp },
@@ -219,6 +261,40 @@ function extractError(error: unknown): string {
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("rounded-2xl border border-slate-200 bg-white p-5", className)}>{children}</div>
+  )
+}
+
+function MonthlyChart({ data }: { data: { month: string | null; count: number; debit: number }[] }) {
+  const rows = data.slice(-14)
+  if (!rows.length) return <Empty text="هنوز سندی ثبت نشده است" />
+  const max = Math.max(...rows.map((row) => row.count), 1)
+  return (
+    <div className="mt-4">
+      <div className="flex h-36 items-end gap-1.5">
+        {rows.map((row, index) => (
+          <div
+            key={index}
+            className="group flex flex-1 flex-col items-center justify-end"
+            title={`${row.count} سند · ${formatNumber(row.debit)} ریال`}
+          >
+            <span className="mb-1 text-[9px] text-slate-400 opacity-0 transition group-hover:opacity-100">
+              {formatNumber(row.count)}
+            </span>
+            <div
+              className="w-full rounded-t-md bg-indigo-500/80 transition group-hover:bg-indigo-600"
+              style={{ height: `${Math.max(4, (row.count / max) * 100)}%` }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-1.5">
+        {rows.map((row, index) => (
+          <div key={index} className="flex-1 truncate text-center text-[9px] text-slate-400">
+            {row.month ? formatJalaliShort(row.month).slice(0, 7) : "—"}
+          </div>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -338,6 +414,18 @@ export default function SepidarPage() {
   const [detail, setDetail] = useState<VoucherDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
+  // management dashboard + voucher form
+  const [dash, setDash] = useState<DashboardData | null>(null)
+  const [dls, setDls] = useState<DLRow[]>([])
+  const [accountOptions, setAccountOptions] = useState<AccountOption[]>([])
+  const [formDate, setFormDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [formDescription, setFormDescription] = useState("")
+  const [formRows, setFormRows] = useState<
+    { account_ref: number | null; dl_ref: number | null; debit: string; credit: string; description: string }[]
+  >([{ account_ref: null, dl_ref: null, debit: "", credit: "", description: "" }])
+  const [formBusy, setFormBusy] = useState(false)
+  const [formMessage, setFormMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null)
+
   // reports
   const [ledger, setLedger] = useState<{ rows: LedgerRow[]; total_debit: number; total_credit: number } | null>(null)
   const [sheet, setSheet] = useState<BalanceSheet | null>(null)
@@ -387,6 +475,36 @@ export default function SepidarPage() {
     void loadOverview()
     void loadJobs()
   }, [loadOverview, loadJobs])
+
+  useEffect(() => {
+    if (tab !== "overview") return
+    let alive = true
+    api
+      .get<DashboardData>("/staff/sepidar/dashboard/", {
+        params: query(fiscalYear ? { fiscal_year: fiscalYear } : {}),
+      })
+      .then(({ data }) => alive && setDash(data))
+      .catch((err) => alive && setError(extractError(err)))
+    return () => {
+      alive = false
+    }
+  }, [tab, fiscalYear, query])
+
+  useEffect(() => {
+    if (tab !== "new") return
+    let alive = true
+    api
+      .get<{ results: DLRow[] }>("/staff/sepidar/dls/", { params: query() })
+      .then(({ data }) => alive && setDls(data.results))
+      .catch((err) => alive && setError(extractError(err)))
+    api
+      .get<{ results: AccountOption[] }>("/staff/sepidar/accounts/options/", { params: query() })
+      .then(({ data }) => alive && setAccountOptions(data.results))
+      .catch((err) => alive && setError(extractError(err)))
+    return () => {
+      alive = false
+    }
+  }, [tab, query])
 
   useEffect(() => {
     if (tab !== "vouchers") return
@@ -468,6 +586,49 @@ export default function SepidarPage() {
     }, 350)
     return () => clearTimeout(timer)
   }, [masterSearch])
+
+  const formDebit = formRows.reduce((sum, row) => sum + (Number(row.debit) || 0), 0)
+  const formCredit = formRows.reduce((sum, row) => sum + (Number(row.credit) || 0), 0)
+  const formBalanced = formDebit > 0 && formDebit === formCredit
+
+  const updateFormRow = (
+    index: number,
+    patch: Partial<{ account_ref: number | null; dl_ref: number | null; debit: string; credit: string; description: string }>,
+  ) => {
+    setFormRows((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)))
+  }
+
+  const submitVoucher = async () => {
+    if (!formBalanced) {
+      setFormMessage({ tone: "error", text: "سند تراز نیست: جمع بدهکار و بستانکار باید برابر و بزرگ‌تر از صفر باشد." })
+      return
+    }
+    setFormBusy(true)
+    setFormMessage(null)
+    try {
+      const { data } = await api.post<{ job_id: number; detail: string }>("/staff/sepidar/vouchers/new/", {
+        date: formDate,
+        description: formDescription,
+        fiscal_year: fiscalYear || undefined,
+        device: deviceId,
+        items: formRows.map((row) => ({
+          account_ref: row.account_ref,
+          dl_ref: row.dl_ref || null,
+          debit: row.debit || "0",
+          credit: row.credit || "0",
+          description: row.description,
+        })),
+      })
+      setFormMessage({ tone: "ok", text: `${data.detail} (شناسه کار ${data.job_id})` })
+      setFormRows([{ account_ref: null, dl_ref: null, debit: "", credit: "", description: "" }])
+      setFormDescription("")
+      await loadJobs()
+    } catch (err) {
+      setFormMessage({ tone: "error", text: extractError(err) })
+    } finally {
+      setFormBusy(false)
+    }
+  }
 
   const runJob = async (kind: string) => {
     setBusy(true)
@@ -616,6 +777,124 @@ export default function SepidarPage() {
               icon={Users}
             />
           </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-slate-800">روند صدور اسناد</h2>
+                <span className="text-[11px] text-slate-400">
+                  {dash?.first_voucher_date ? `${formatJalaliShort(dash.first_voucher_date)} تا` : ""}{" "}
+                  {dash?.last_voucher_date ? formatJalaliShort(dash.last_voucher_date) : "—"}
+                </span>
+              </div>
+              <MonthlyChart data={dash?.monthly ?? []} />
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-slate-50 py-2">
+                  <p className="text-[11px] text-slate-500">میانگین ماهانه</p>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {money(
+                      dash?.monthly.length
+                        ? Math.round(dash.monthly.reduce((sum, row) => sum + row.count, 0) / dash.monthly.length)
+                        : 0,
+                    )}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 py-2">
+                  <p className="text-[11px] text-slate-500">آخرین سند</p>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {money(dash?.last_voucher?.number ?? 0)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 py-2">
+                  <p className="text-[11px] text-slate-500">مبلغ آخرین سند</p>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {money(dash?.last_voucher?.total_debit ?? 0)}
+                  </p>
+                </div>
+              </div>
+            </Card>
+            <Card>
+              <h2 className="text-sm font-semibold text-slate-800">وضعیت گروه‌های حساب (ریال)</h2>
+              <div className="mt-3 space-y-2">
+                {(dash?.groups ?? []).map((group) => (
+                  <div key={group.group} className="rounded-xl border border-slate-100 px-3 py-2">
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span>{GROUP_LABELS[group.group] ?? group.group}</span>
+                      <span className={cn("font-medium", group.balance < 0 ? "text-rose-600" : "text-slate-800")}>
+                        {money(group.balance)}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          group.balance < 0 ? "bg-rose-400" : "bg-indigo-500",
+                        )}
+                        style={{
+                          width: `${
+                            Math.min(
+                              100,
+                              (Math.abs(group.balance) /
+                                Math.max(
+                                  1,
+                                  ...(dash?.groups ?? []).map((row) => Math.abs(row.balance)),
+                                )) *
+                                100,
+                            ) || 2
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
+                {!dash?.groups.length ? <Empty text="داده‌ای برای نمایش نیست" /> : null}
+              </div>
+            </Card>
+          </div>
+
+          <Card className="p-0">
+            <div className="flex items-center justify-between px-5 py-3">
+              <h2 className="text-sm font-semibold text-slate-800">وضعیت بانک‌ها و صندوق‌ها</h2>
+              <span className="text-[11px] text-slate-400">مانده از اسناد همین سال مالی · ریال</span>
+            </div>
+            {(dash?.banks ?? []).length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right text-sm">
+                  <thead className="bg-slate-50 text-xs text-slate-500">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">کد تفصیلی</th>
+                      <th className="px-4 py-2 font-medium">بانک / صندوق</th>
+                      <th className="px-4 py-2 font-medium">بدهکار (ریال)</th>
+                      <th className="px-4 py-2 font-medium">بستانکار (ریال)</th>
+                      <th className="px-4 py-2 font-medium">مانده (ریال)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dash?.banks.map((bank) => (
+                      <tr key={bank.dl_id} className="border-t border-slate-100">
+                        <td className="px-4 py-2 font-mono text-xs text-slate-500">{bank.code || "—"}</td>
+                        <td className="px-4 py-2 text-slate-800">{bank.title}</td>
+                        <td className="px-4 py-2 text-slate-700">{money(bank.debit)}</td>
+                        <td className="px-4 py-2 text-slate-700">{money(bank.credit)}</td>
+                        <td
+                          className={cn(
+                            "px-4 py-2 font-medium",
+                            bank.balance < 0 ? "text-rose-600" : "text-slate-900",
+                          )}
+                        >
+                          {money(bank.balance)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="px-5 pb-4">
+                <Empty text="حساب بانکی در اسناد این سال مالی پیدا نشد" />
+              </div>
+            )}
+          </Card>
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
@@ -876,6 +1155,192 @@ export default function SepidarPage() {
       ) : null}
 
       {/* ---------------------------------------------------------------- */}
+      {tab === "new" ? (
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-800">سند حسابداری جدید</h2>
+              <p className="mt-1 text-[11px] text-slate-400">
+                همان ساختار سپیدار: سرسند + ردیف‌های بدهکار/بستانکار با حساب معین و تفصیلی
+              </p>
+            </div>
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-1 text-[11px]",
+                formBalanced ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
+              )}
+            >
+              {formBalanced ? "تراز است" : "تراز نیست"}
+            </span>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <label className="text-xs text-slate-500">
+              تاریخ سند
+              <input
+                type="date"
+                value={formDate}
+                onChange={(event) => setFormDate(event.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800"
+              />
+              <span className="mt-1 block text-[10px] text-slate-400">
+                معادل شمسی: {formDate ? formatJalaliShort(formDate) : "—"}
+              </span>
+            </label>
+            <label className="text-xs text-slate-500 sm:col-span-2">
+              شرح سند
+              <input
+                value={formDescription}
+                onChange={(event) => setFormDescription(event.target.value)}
+                placeholder="مثلاً فروش خدمات به شرکت ..."
+                className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800"
+              />
+            </label>
+          </div>
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead className="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <th className="px-2 py-2 font-medium">#</th>
+                  <th className="px-2 py-2 font-medium">حساب معین</th>
+                  <th className="px-2 py-2 font-medium">تفصیلی</th>
+                  <th className="px-2 py-2 font-medium">شرح ردیف</th>
+                  <th className="px-2 py-2 font-medium">بدهکار (ریال)</th>
+                  <th className="px-2 py-2 font-medium">بستانکار (ریال)</th>
+                  <th className="px-2 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {formRows.map((row, index) => (
+                  <tr key={index} className="border-t border-slate-100">
+                    <td className="px-2 py-2 text-xs text-slate-400">{index + 1}</td>
+                    <td className="px-2 py-2">
+                      <select
+                        value={row.account_ref ?? ""}
+                        onChange={(event) =>
+                          updateFormRow(index, { account_ref: Number(event.target.value) || null })
+                        }
+                        className="h-9 w-56 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                      >
+                        <option value="">انتخاب حساب…</option>
+                        {accountOptions.map((account) => (
+                          <option key={account.account_id} value={account.account_id}>
+                            {account.code} — {account.title}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-2 py-2">
+                      <select
+                        value={row.dl_ref ?? ""}
+                        onChange={(event) =>
+                          updateFormRow(index, { dl_ref: Number(event.target.value) || null })
+                        }
+                        className="h-9 w-48 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                      >
+                        <option value="">—</option>
+                        {dls.map((dl) => (
+                          <option key={dl.dl_id} value={dl.dl_id}>
+                            {dl.code} — {dl.title}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        value={row.description}
+                        onChange={(event) => updateFormRow(index, { description: event.target.value })}
+                        className="h-9 w-48 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        inputMode="numeric"
+                        value={row.debit}
+                        onChange={(event) =>
+                          updateFormRow(index, { debit: event.target.value, credit: "" })
+                        }
+                        className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                        placeholder="0"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <input
+                        inputMode="numeric"
+                        value={row.credit}
+                        onChange={(event) =>
+                          updateFormRow(index, { credit: event.target.value, debit: "" })
+                        }
+                        className="h-9 w-32 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                        placeholder="0"
+                      />
+                    </td>
+                    <td className="px-2 py-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormRows((rows) => (rows.length > 1 ? rows.filter((_, i) => i !== index) : rows))
+                        }
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        aria-label="حذف ردیف"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-slate-50 text-xs">
+                <tr>
+                  <td colSpan={4} className="px-2 py-2 text-slate-500">
+                    جمع
+                  </td>
+                  <td className="px-2 py-2 font-semibold text-slate-900">{money(formDebit)}</td>
+                  <td className="px-2 py-2 font-semibold text-slate-900">{money(formCredit)}</td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setFormRows((rows) => [
+                  ...rows,
+                  { account_ref: null, dl_ref: null, debit: "", credit: "", description: "" },
+                ])
+              }
+            >
+              <Plus className="h-4 w-4" />
+              افزودن ردیف
+            </Button>
+            <Button size="sm" onClick={() => void submitVoucher()} disabled={formBusy}>
+              <Send className="h-4 w-4" />
+              {formBusy ? "در حال ارسال…" : "ثبت سند"}
+            </Button>
+            {formMessage ? (
+              <span
+                className={cn(
+                  "text-xs",
+                  formMessage.tone === "ok" ? "text-emerald-600" : "text-rose-600",
+                )}
+              >
+                {formMessage.text}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-700">
+            سند پس از تأیید در صف «ثبت در سپیدار» قرار می‌گیرد. نوشتن در دیتابیس سپیدار مستقیم انجام
+            نمی‌شود؛ ثبت نهایی از طریق سرویس رسمی سپیدار است تا شماره‌گذاری و کنترل‌های حسابداری
+            دست‌نخورده بماند.
+          </p>
+        </Card>
+      ) : null}
+
       {tab === "ledger" ? (
         <Card className="p-0">
           <div className="flex items-center justify-between px-5 py-3">
