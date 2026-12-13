@@ -217,21 +217,22 @@ export interface ProductDefinition {
   key: ProductKey
   label: string
   hint: string
+  role: string
   color: string
 }
 
 /** Clockwise from the top of the map. */
 export const PRODUCTS: ProductDefinition[] = [
-  { key: "haioflash", label: "هایوفلش", hint: "ماشین‌های ابری", color: "#38bdf8" },
-  { key: "haiogate", label: "هایوگیت", hint: "تحریم‌شکن", color: "#818cf8" },
-  { key: "paas", label: "پلتفرم ابری", hint: "اپ‌ها و دامنه‌ها", color: "#a78bfa" },
-  { key: "billing", label: "مالی و اشتراک", hint: "فاکتور و کیف پول", color: "#22d3ee" },
-  { key: "tickets", label: "پشتیبانی", hint: "تیکت و ایجنت", color: "#94a3b8" },
-  { key: "campaigns", label: "رشد و کمپین", hint: "ایمیل و بله", color: "#c084fc" },
-  { key: "devices", label: "دستگاه‌های ابری", hint: "اندروید و دسکتاپ", color: "#60a5fa" },
-  { key: "hosting", label: "میزبانی و CDN", hint: "وردپرس و CDN", color: "#7dd3fc" },
-  { key: "didban", label: "دیدبان", hint: "پایش دسترس‌پذیری و سرور", color: "#34d399" },
-  { key: "platform", label: "هستهٔ پلتفرم", hint: "پنل و ایجنت‌ها", color: "#64748b" },
+  { key: "haioflash", label: "هایوفلش", hint: "ماشین‌های ابری", role: "مهندس سرور فلش", color: "#38bdf8" },
+  { key: "haiogate", label: "هایوگیت", hint: "تحریم‌شکن", role: "کارشناس شبکه", color: "#818cf8" },
+  { key: "paas", label: "پلتفرم ابری", hint: "اپ‌ها و دامنه‌ها", role: "مهندس پلتفرم", color: "#a78bfa" },
+  { key: "billing", label: "مالی و اشتراک", hint: "فاکتور و کیف پول", role: "کارشناس مالی", color: "#22d3ee" },
+  { key: "tickets", label: "پشتیبانی", hint: "تیکت و ایجنت", role: "پشتیبان کاربران", color: "#94a3b8" },
+  { key: "campaigns", label: "رشد و کمپین", hint: "ایمیل و بله", role: "کارشناس رشد", color: "#c084fc" },
+  { key: "devices", label: "دستگاه‌های ابری", hint: "اندروید و دسکتاپ", role: "کارشناس دسکتاپ ابری", color: "#60a5fa" },
+  { key: "hosting", label: "میزبانی و CDN", hint: "وردپرس و CDN", role: "کارشناس میزبانی", color: "#7dd3fc" },
+  { key: "didban", label: "دیدبان", hint: "پایش دسترس‌پذیری و سرور", role: "کارشناس پایش", color: "#34d399" },
+  { key: "platform", label: "هستهٔ پلتفرم", hint: "پنل و ایجنت‌ها", role: "مهندس زیرساخت", color: "#64748b" },
 ]
 
 export const PRODUCT_BY_KEY: Record<ProductKey, ProductDefinition> = PRODUCTS.reduce(

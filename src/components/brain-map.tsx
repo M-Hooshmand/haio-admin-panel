@@ -8,7 +8,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js"
-import { Loader2, RotateCcw } from "lucide-react"
+import { Loader2, RotateCcw, Eye, EyeOff } from "lucide-react"
 import {
   PRODUCTS,
   countWorkers,
@@ -59,7 +59,7 @@ const FLOOR_NODE_Y = 0.012
 
 const SKIN_TONES = ["#e9c3a0", "#d9a881", "#c78d66", "#f1d0b0", "#b97f58"]
 const HAIR_TONES = ["#121a26", "#1f2937", "#382a1f", "#0c1420", "#3a2c20"]
-const SHIRT_TONES = ["#3a5b80", "#40628a", "#355472", "#48617f", "#315a6b", "#405577"]
+const SHIRT_TONES = ["#5b86b1", "#6d98c2", "#4f7fa6", "#6493bd", "#5782a8", "#7599c0"]
 const CLIENT_SHIRTS = ["#33475f", "#3a5069", "#2f4459", "#3d4a5f", "#2f4a55", "#3c4a63"]
 
 /* ------------------------------------------------------------------ */
@@ -874,12 +874,12 @@ function buildEmployee(
     skin,
     hair,
     accent: def.color,
-    scale: 1.04,
+    scale: 1.1,
   })
 
   const root = parts.root
   // pull the figure down onto the chair seat
-  root.position.y = -0.2
+  root.position.y = -0.14
   parts.legs[0].rotation.x = 1.42
   parts.legs[1].rotation.x = 1.42
   parts.legs[0].position.z = 0.02
@@ -1348,7 +1348,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     group.add(chair)
 
     const employee = buildEmployee(kit, index, def)
-    employee.root.position.set(0.62, 0.04, -0.95)
+    employee.root.position.set(0.62, -0.12, -0.95)
     group.add(employee.root)
 
     // alert beacon on the monitor corner
@@ -1370,9 +1370,12 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const chipTitle = document.createElement("span")
     chipTitle.className = "office-chip-title"
     chipTitle.textContent = def.label
+    const chipRole = document.createElement("span")
+    chipRole.className = "office-chip-role"
+    chipRole.textContent = def.role
     const chipStat = document.createElement("span")
     chipStat.className = "office-chip-stat"
-    chip.append(chipTitle, chipStat)
+    chip.append(chipTitle, chipRole, chipStat)
     const chipObject = new CSS2DObject(chip)
     chipObject.position.set(0, 1.62, 0.72)
     group.add(chipObject)
@@ -2105,10 +2108,10 @@ function buildTip(key: string, data: OfficeData): TipContent | null {
     const online = desk.clients.length + desk.hidden.length
     return {
       title: `میز ${desk.def.label}`,
-      subtitle: desk.def.hint,
+      subtitle: desk.def.role,
       color: desk.alert ?? desk.def.color,
       rows: [
-        { label: "کارمند", value: `کارشناس ${desk.def.label}` },
+        { label: "کارمند", value: `مسئول ${desk.def.label}` },
         { label: "وظایف زمان‌بند", value: fa(desk.tasks.length) },
         { label: "اجرای در جریان", value: fa(desk.running) },
         { label: "ارباب‌رجوع آنلاین", value: fa(online) },
@@ -2165,6 +2168,7 @@ export function BrainMap({
   const sceneRef = useRef<OfficeSceneApi | null>(null)
   const [hover, setHover] = useState<HoverPayload | null>(null)
   const [sceneError, setSceneError] = useState<string | null>(null)
+  const [showHud, setShowHud] = useState(true)
 
   const data = useMemo<OfficeData>(() => {
     const runningByProduct = new Map<ProductKey, number>()
@@ -2298,6 +2302,7 @@ export function BrainMap({
           ) : null}
 
           {/* system overview */}
+          {showHud ? (
           <div className="pointer-events-none absolute left-4 top-4 z-30 hidden w-[232px] rounded-lg border border-white/[0.12] bg-[#070d18]/95 p-3 backdrop-blur-md sm:block" dir="rtl">
             <div className="flex items-center justify-between">
               <p className="text-[11.5px] font-semibold text-slate-100">نمای کلی دفتر</p>
@@ -2352,12 +2357,15 @@ export function BrainMap({
               </div>
             </div>
           </div>
+          ) : null}
 
           {/* 3d hint + reset */}
           <div className="absolute right-4 top-4 z-30 flex items-center gap-2" dir="rtl">
+            {showHud ? (
             <span className="hidden rounded-md border border-white/10 bg-[#070d18]/85 px-2.5 py-1 text-[9.5px] text-slate-400 backdrop-blur-md md:inline-flex">
               برای چرخش بکشید · اسکرول = زوم
             </span>
+            ) : null}
             <button
               type="button"
               onClick={() => sceneRef.current?.resetView()}
@@ -2366,9 +2374,18 @@ export function BrainMap({
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
+            <button
+              type="button"
+              onClick={() => setShowHud((value) => !value)}
+              className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-md border border-white/10 bg-[#070d18]/85 text-slate-400 backdrop-blur-md transition hover:border-white/25 hover:text-slate-100"
+              title={showHud ? "پنهان کردن پنل‌ها" : "نمایش پنل‌ها"}
+            >
+              {showHud ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+            </button>
           </div>
 
           {/* legend */}
+          {showHud ? (
           <div className="pointer-events-none absolute bottom-4 left-4 z-30 hidden flex-col gap-1 rounded-lg border border-white/[0.08] bg-[#050a15]/88 px-2.5 py-1.5 text-[9.5px] text-slate-300 backdrop-blur-md sm:flex" dir="rtl">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1"><span className="h-1 w-1 rounded-full bg-sky-400" /> ارباب‌رجوع آنلاین</span>
@@ -2378,13 +2395,16 @@ export function BrainMap({
             </div>
             <p className="text-[9px] text-slate-400">مسیر داده: میز کارمند ← کابل ← مغز سیستم ← بازگشت پاسخ</p>
           </div>
+          ) : null}
 
           {/* bottom dock */}
+          {showHud ? (
           <div className="pointer-events-none absolute bottom-4 left-1/2 z-30 hidden w-[470px] -translate-x-1/2 items-end gap-4 rounded-lg border border-white/[0.08] bg-[#050a15]/88 px-4 py-2.5 backdrop-blur-md lg:flex" dir="rtl">
             <MonitorBar label="سلامت مغز سیستم" value={coreHealthy ? "۱۰۰٪" : system ? "۶۰٪" : "—"} percent={coreHealthy ? 100 : system ? 60 : 0} tone="#34d399" hint="دیتابیس و کش" />
             <MonitorBar label="ظرفیت ورکر" value={`${fa(data.activeWorkers)}/${fa(data.capacity)}`} percent={workerPercent} tone="#38bdf8" hint="اجرای هم‌زمان" />
             <MonitorBar label="سیگنال / دقیقه" value={fa(pulsesValue)} percent={Math.min(100, pulsesValue / 2)} tone="#818cf8" hint="چرخهٔ زمان‌بند" />
           </div>
+          ) : null}
 
           {tip ? (
             <div

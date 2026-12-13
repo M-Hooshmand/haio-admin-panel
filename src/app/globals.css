@@ -94,6 +94,14 @@ body {
   font-weight: 600;
 }
 
+.office-chip-role {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #e9b95c;
+  direction: rtl;
+  letter-spacing: 0.02em;
+}
+
 .office-chip-stat {
   font-size: 9px;
   color: #9db1c8;
