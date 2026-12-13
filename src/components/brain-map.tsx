@@ -34,22 +34,22 @@ import { cn } from "@/lib/utils"
 /* layout constants                                                    */
 /* ------------------------------------------------------------------ */
 
-const DESK_X = [-12.8, -6.4, 0, 6.4, 12.8] as const
-const DESK_Z = [-4.9, -0.7, 3.5] as const
+const DESK_X = [-14, -7, 0, 7, 14] as const
+const DESK_Z = [-5.4, -0.8, 3.9] as const
 const DESK_PER_ROW = 5
 const MAX_CLIENTS = 24
 const MAX_CLIENTS_PER_DESK = 6
 const CLIENT_SLOT_X = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5] as const
-const GAPS = [-9.6, -3.2, 3.2, 9.6] as const
-const DOOR = new THREE.Vector3(-13.4, 0, 6.8)
-const FRONT_AISLE_Z = 6.2
-const MID_CORRIDOR_Z = 1.7
-const REAR_CORRIDOR_Z = -2.6
-/** The front row holds the three extra products, centered (cols 1..3). */
-const FRONT_COLS = [1, 2, 3] as const
+const GAPS = [-10.5, -3.5, 3.5, 10.5] as const
+const DOOR = new THREE.Vector3(-13.4, 0, 6.6)
+const FRONT_AISLE_Z = 6.6
+const MID_CORRIDOR_Z = -2.9
+const REAR_CORRIDOR_Z = -7.4
+/** The front row holds the extra products (wordpress/android/anydesk/dashboard), centered. */
+const FRONT_X = [-10.5, -3.5, 3.5, 10.5] as const
 
-const RACK_X = 13.5
-const RACK_Z = -7.0
+const RACK_X = 14.2
+const RACK_Z = -7.6
 const RACK_W = 2.8
 const RACK_H = 5.2
 const RACK_D = 1.4
@@ -68,7 +68,7 @@ const EMPLOYEE_SHIRTS = ["#e6edf5", "#dbe5f0", "#eef3f9", "#d3e0ec", "#e2ebf4", 
 
 /**
  * Map a product index to its desk position. Rows 0 and 1 hold 5 desks each;
- * the front row (row 2) holds the three extra products, centered.
+ * the front row (row 2) holds the extra products, centered.
  */
 function deskPlacement(index: number): { x: number; z: number; row: number; col: number } {
   if (index < DESK_PER_ROW) return { x: DESK_X[index], z: DESK_Z[0], row: 0, col: index }
@@ -76,8 +76,8 @@ function deskPlacement(index: number): { x: number; z: number; row: number; col:
     const col = index - DESK_PER_ROW
     return { x: DESK_X[col], z: DESK_Z[1], row: 1, col }
   }
-  const col = FRONT_COLS[index - DESK_PER_ROW * 2] ?? FRONT_COLS[1]
-  return { x: DESK_X[col], z: DESK_Z[2], row: 2, col }
+  const col = index - DESK_PER_ROW * 2
+  return { x: FRONT_X[col] ?? DESK_X[2], z: DESK_Z[2], row: 2, col }
 }
 
 /* ------------------------------------------------------------------ */
@@ -991,7 +991,7 @@ function deskRoute(deskX: number, deskZ: number, slot: number): { home: THREE.Ve
   const home = new THREE.Vector3(deskX + CLIENT_SLOT_X[slot], 0, deskZ + 1.55)
   const row = DESK_Z.indexOf(deskZ as (typeof DESK_Z)[number])
   const gap = GAPS.reduce((best, current) => (Math.abs(current - deskX) < Math.abs(best - deskX) ? current : best), GAPS[0])
-  const points: THREE.Vector3[] = [DOOR.clone(), new THREE.Vector3(-9.6, 0, FRONT_AISLE_Z)]
+  const points: THREE.Vector3[] = [DOOR.clone(), new THREE.Vector3(GAPS[0], 0, FRONT_AISLE_Z)]
   if (row === 0) {
     points.push(
       new THREE.Vector3(gap, 0, FRONT_AISLE_Z),
@@ -1023,9 +1023,9 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   const aspect = width / height
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
-  const target = new THREE.Vector3(0, 1.95, 0.2)
+  const target = new THREE.Vector3(0, 1.95, 0.6)
 
-  const viewHeight = Math.max(22.5, 30 / Math.max(1, aspect))
+  const viewHeight = Math.max(25.5, 33 / Math.max(1, aspect))
   const halfH = viewHeight / 2
   const halfW = halfH * aspect
   camera.left = -halfW
@@ -1117,11 +1117,11 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
 
   const gridGeometry = new THREE.BufferGeometry()
   const gridPoints: number[] = []
-  for (let x = -15; x <= 15; x += 1.9) {
-    gridPoints.push(x, FLOOR_NODE_Y, -8.3, x, FLOOR_NODE_Y, 9.3)
+  for (let x = -17; x <= 17; x += 1.9) {
+    gridPoints.push(x, FLOOR_NODE_Y, -9.4, x, FLOOR_NODE_Y, 10.4)
   }
-  for (let z = -8; z <= 9; z += 1.9) {
-    gridPoints.push(-15.3, FLOOR_NODE_Y, z, 15.3, FLOOR_NODE_Y, z)
+  for (let z = -9; z <= 10; z += 1.9) {
+    gridPoints.push(-17.3, FLOOR_NODE_Y, z, 17.3, FLOOR_NODE_Y, z)
   }
   gridGeometry.setAttribute("position", new THREE.Float32BufferAttribute(gridPoints, 3))
   const grid = new THREE.LineSegments(
@@ -1131,7 +1131,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   scene.add(grid)
 
   // glowing room border
-  const borderPoints = [-15.4, -8.4, 15.4, -8.4, 15.4, 9.4, -15.4, 9.4]
+  const borderPoints = [-17.4, -9.4, 17.4, -9.4, 17.4, 10.8, -17.4, 10.8]
   const borderGeometry = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(borderPoints[0], FLOOR_NODE_Y + 0.004, borderPoints[1]),
     new THREE.Vector3(borderPoints[2], FLOOR_NODE_Y + 0.004, borderPoints[3]),
@@ -1145,8 +1145,8 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   scene.add(borderLine)
 
   // aisle glow strips
-  ;[-1.2, 5.15].forEach((z) => {
-    const strip = meshOf(kit.plane(30, 0.05), kit.basic(GOLD, { opacity: 0.16, additive: true }))
+  ;[-2.9, 6.6].forEach((z) => {
+    const strip = meshOf(kit.plane(34, 0.05), kit.basic(GOLD, { opacity: 0.16, additive: true }))
     strip.rotation.x = -Math.PI / 2
     strip.position.set(0, FLOOR_NODE_Y + 0.002, z)
     scene.add(strip)
@@ -1208,12 +1208,12 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     roomGroup.add(wall)
   }
 
-  buildWindowWall([0, 0, -8.4], 0, 31, 4, skylineBack)
-  buildWindowWall([-15.4, 0, 0.6], Math.PI / 2, 17.4, 3, skylineLeft)
+  buildWindowWall([0, 0, -9.2], 0, 34, 4, skylineBack)
+  buildWindowWall([-17.4, 0, 0.7], Math.PI / 2, 20.2, 3, skylineLeft)
 
   // dark wall band above the windows
-  const topBand = meshOf(kit.box(31, 1.1, 0.3), kit.solid("#060c16", { roughness: 0.9 }))
-  topBand.position.set(0, 6.7, -8.45)
+  const topBand = meshOf(kit.box(34, 1.1, 0.3), kit.solid("#060c16", { roughness: 0.9 }))
+  topBand.position.set(0, 6.7, -9.25)
   roomGroup.add(topBand)
 
   // room sign + clock + board
@@ -1223,7 +1223,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     return canvas
   })())
   const sign = meshOf(kit.plane(6.2, 1.55), kit.textured(signTexture, { emissiveIntensity: 1.1 }))
-  sign.position.set(2.2, 6.55, -8.28)
+  sign.position.set(2.2, 6.55, -9.08)
   roomGroup.add(sign)
 
   // ops board with history
@@ -1231,16 +1231,16 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   const boardTexture = canvasTexture(boardCanvas)
   paintBoard(boardCanvas, [])
   const board = meshOf(kit.plane(4.6, 2.3), kit.textured(boardTexture, { emissiveIntensity: 0.9 }))
-  board.position.set(6.9, 4.05, -8.24)
+  board.position.set(6.9, 4.05, -9.04)
   roomGroup.add(board)
   const boardFrame = edges(kit.box(4.74, 2.44, 0.06), GOLD, 0.7)
-  boardFrame.position.set(6.9, 4.05, -8.26)
+  boardFrame.position.set(6.9, 4.05, -9.06)
   roomGroup.add(boardFrame)
 
   // wall clock
   const clockFace = meshOf(kit.cylinder(0.46, 0.46, 0.06, 40), kit.solid("#0c1828", { roughness: 0.4, metalness: 0.5 }))
   clockFace.rotation.x = Math.PI / 2
-  clockFace.position.set(-0.2, 6.55, -8.26)
+  clockFace.position.set(-0.2, 6.55, -9.06)
   roomGroup.add(clockFace)
   const clockRing = edges(kit.cylinder(0.46, 0.46, 0.06, 40), GOLD, 0.8)
   clockRing.rotation.x = Math.PI / 2
@@ -1249,16 +1249,16 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
 
   const handMaterial = kit.solid(GOLD, { emissive: GOLD, emissiveIntensity: 1.6 })
   const hourHand = meshOf(kit.box(0.055, 0.24, 0.02), handMaterial)
-  hourHand.position.set(-0.2, 6.62, -8.2)
+  hourHand.position.set(-0.2, 6.62, -9.0)
   roomGroup.add(hourHand)
   const minuteHand = meshOf(kit.box(0.035, 0.36, 0.02), handMaterial)
-  minuteHand.position.set(-0.2, 6.68, -8.19)
+  minuteHand.position.set(-0.2, 6.68, -9.0)
   roomGroup.add(minuteHand)
 
   // pendant lamps
   const lampMaterial = kit.solid("#1a2637", { roughness: 0.5, metalness: 0.5 })
-  ;[-8.8, -4.4, 0, 4.4, 8.8].forEach((x, index) => {
-    const row = index < 5 ? -2.6 : -2.6
+  ;[-14, -7, 0, 7, 14].forEach((x) => {
+    const row = -0.8
     const rod = meshOf(kit.cylinder(0.02, 0.02, 2.2, 8), lampMaterial)
     rod.position.set(x, 5.65, row)
     roomGroup.add(rod)
@@ -1605,12 +1605,12 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     group.add(crown)
     scene.add(group)
   }
-  plant(-13.4, -1.4, 1.15)
-  plant(11.9, 6.5, 0.9)
-  plant(-2.2, 7.6, 0.8)
+  plant(-16, -8.2, 1.2)
+  plant(15.2, 9.6, 0.9)
+  plant(-3, 9.9, 0.8)
 
   const whiteboard = new THREE.Group()
-  whiteboard.position.set(-4.6, 0, 7.6)
+  whiteboard.position.set(-14, 0, 9.8)
   whiteboard.rotation.y = -0.22
   const wbFrame = meshOf(kit.box(2.3, 1.5, 0.08), kit.solid("#101b2c", { roughness: 0.5, metalness: 0.3 }))
   wbFrame.position.y = 1.55
@@ -1629,7 +1629,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
 
   // waiting lounge
   const lounge = new THREE.Group()
-  lounge.position.set(8.2, 0, 6.4)
+  lounge.position.set(12, 0, 9.3)
   lounge.rotation.y = -0.3
   const sofaBase = meshOf(kit.box(2.3, 0.36, 0.9), kit.solid("#152238", { roughness: 0.7, metalness: 0.15 }), { cast: true })
   sofaBase.position.y = 0.34
@@ -1973,7 +1973,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const widthNow = Math.max(1, host.clientWidth)
     const heightNow = Math.max(1, host.clientHeight)
     const aspectNow = widthNow / heightNow
-    const view = Math.max(22.5, 30 / Math.max(1, aspectNow))
+    const view = Math.max(25.5, 33 / Math.max(1, aspectNow))
     camera.left = -view * aspectNow / 2
     camera.right = view * aspectNow / 2
     camera.top = view / 2

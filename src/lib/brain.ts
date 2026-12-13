@@ -215,6 +215,7 @@ export type ProductKey =
   | "wordpress"
   | "android"
   | "anydesk"
+  | "dashboard"
 
 export interface ProductDefinition {
   key: ProductKey
@@ -239,6 +240,7 @@ export const PRODUCTS: ProductDefinition[] = [
   { key: "wordpress", label: "هاست وردپرسی", hint: "وردپرس مدیریت‌شده", role: "کارشناس وردپرس", color: "#fb923c" },
   { key: "android", label: "اندروید ابری", hint: "دستگاه اندروید ابری", role: "کارشناس اندروید ابری", color: "#4ade80" },
   { key: "anydesk", label: "انی‌دسک هوشمند", hint: "پشتیبانی از راه دور", role: "کارشناس پشتیبانی راه دور", color: "#f472b6" },
+  { key: "dashboard", label: "داشبورد", hint: "نمای کلی پنل", role: "کارشناس داشبورد", color: "#fbbf24" },
 ]
 
 export const PRODUCT_BY_KEY: Record<ProductKey, ProductDefinition> = PRODUCTS.reduce(
@@ -360,7 +362,7 @@ const FALLBACK_TASKS: Array<[task: string, schedule: number]> = [
 
 /** Section a client is viewing -> product cluster they are touching. */
 const SECTION_PRODUCT: Record<string, ProductKey> = {
-  dashboard: "platform",
+  dashboard: "dashboard",
   users: "platform",
   organizations: "platform",
   monitoring: "platform",
