@@ -37,9 +37,9 @@ import { cn } from "@/lib/utils"
 const DESK_X = [-8.8, -4.4, 0, 4.4, 8.8] as const
 const DESK_Z = [-4.3, 1.5] as const
 const DESK_PER_ROW = 5
-const MAX_CLIENTS = 16
-const MAX_CLIENTS_PER_DESK = 3
-const CLIENT_SLOT_X = [-0.62, 0, 0.62] as const
+const MAX_CLIENTS = 24
+const MAX_CLIENTS_PER_DESK = 6
+const CLIENT_SLOT_X = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5] as const
 const GAPS = [-11.6, -6.6, -2.2, 2.2, 6.6, 10.6] as const
 const DOOR = new THREE.Vector3(-13.4, 0, 5.4)
 const FRONT_AISLE_Z = 5.1
@@ -61,6 +61,7 @@ const SKIN_TONES = ["#e9c3a0", "#d9a881", "#c78d66", "#f1d0b0", "#b97f58"]
 const HAIR_TONES = ["#121a26", "#1f2937", "#382a1f", "#0c1420", "#3a2c20"]
 const SHIRT_TONES = ["#5b86b1", "#6d98c2", "#4f7fa6", "#6493bd", "#5782a8", "#7599c0"]
 const CLIENT_SHIRTS = ["#33475f", "#3a5069", "#2f4459", "#3d4a5f", "#2f4a55", "#3c4a63"]
+const EMPLOYEE_SHIRTS = ["#e6edf5", "#dbe5f0", "#eef3f9", "#d3e0ec", "#e2ebf4", "#cbdbea"]
 
 /* ------------------------------------------------------------------ */
 /* types                                                               */
@@ -868,7 +869,7 @@ function buildEmployee(
 ): FigureParts & { typingPhase: number } {
   const skin = SKIN_TONES[index % SKIN_TONES.length]
   const hair = HAIR_TONES[index % HAIR_TONES.length]
-  const shirt = SHIRT_TONES[index % SHIRT_TONES.length]
+  const shirt = EMPLOYEE_SHIRTS[index % EMPLOYEE_SHIRTS.length]
   const parts = buildStandingFigure(kit, {
     shirt,
     skin,
@@ -935,12 +936,10 @@ interface LabelSlot<V> {
 interface DeskHandle {
   def: ProductDefinition
   group: THREE.Group
-  plate: LabelSlot<{ tasks: number; clients: number }>
   screen: LabelSlot<{ running: number; alert: boolean }>
   beacon: THREE.Mesh
   beaconMaterial: THREE.MeshStandardMaterial
   chip: HTMLElement
-  chipStat: HTMLElement
   employee: FigureParts & { typingPhase: number }
   busy: boolean
 }
@@ -1373,9 +1372,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const chipRole = document.createElement("span")
     chipRole.className = "office-chip-role"
     chipRole.textContent = def.role
-    const chipStat = document.createElement("span")
-    chipStat.className = "office-chip-stat"
-    chip.append(chipTitle, chipRole, chipStat)
+    chip.append(chipTitle, chipRole)
     const chipObject = new CSS2DObject(chip)
     chipObject.position.set(0, 0.3, 0.78)
     group.add(chipObject)
@@ -1388,12 +1385,6 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const handle: DeskHandle = {
       def,
       group,
-      plate: {
-        signature: "",
-        paint: ({ tasks, clients }) => {
-          chipStat.textContent = `${fa(tasks)} وظیفه · ${fa(clients)} آنلاین`
-        },
-      },
       screen: {
         signature: "",
         paint: ({ running, alert }) => {
@@ -1404,7 +1395,6 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
       beacon: beacon as THREE.Mesh,
       beaconMaterial,
       chip,
-      chipStat,
       employee,
       busy: false,
     }
@@ -1793,16 +1783,10 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     }
 
     if (walker.state === "stand") {
-      walker.timer -= delta
       group.rotation.y = Math.PI + Math.sin(time * 0.8 + walker.phase) * 0.08
       group.position.y = Math.abs(Math.sin(time * 1.05 + walker.phase)) * 0.008
       legs.forEach((leg) => { leg.rotation.x *= 0.9 })
       arms.forEach((arm) => { arm.rotation.x *= 0.9 })
-      if (walker.timer <= 0) {
-        walker.state = "leave"
-        walker.step = walker.route.length - 1
-        walker.progress = 0
-      }
       return
     }
 
@@ -1866,12 +1850,26 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
       key = findKey(hit.object)
       if (key) break
     }
+    let anchor = hoverPoint
+    if (key && key.startsWith("client:")) {
+      const walker = walkers.find((entry) => entry.key === key.slice(7))
+      if (walker) {
+        const world = new THREE.Vector3(
+          walker.group.position.x,
+          walker.group.position.y + 1.55,
+          walker.group.position.z,
+        )
+        const projected = world.project(camera)
+        const rect = renderer.domElement.getBoundingClientRect()
+        anchor = { x: (projected.x * 0.5 + 0.5) * rect.width, y: (-projected.y * 0.5 + 0.5) * rect.height }
+      }
+    }
     if (key !== hoverKey) {
       hoverKey = key
       renderer.domElement.style.cursor = key ? "pointer" : "default"
-      onHover(key ? { key, x: hoverPoint.x, y: hoverPoint.y } : null)
+      onHover(key ? { key, x: anchor.x, y: anchor.y } : null)
     } else if (key) {
-      onHover({ key, x: hoverPoint.x, y: hoverPoint.y })
+      onHover({ key, x: anchor.x, y: anchor.y })
     }
     pendingMove = null
   }
@@ -1966,11 +1964,6 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     for (const desk of deskHandles) {
       const node = byKey.get(desk.def.key)
       if (!node) continue
-      const plateSig = `${node.tasks.length}|${node.clients.length}`
-      if (desk.plate.signature !== plateSig) {
-        desk.plate.signature = plateSig
-        desk.plate.paint({ tasks: node.tasks.length, clients: node.clients.length })
-      }
       const screenSig = `${node.running}|${node.alert ? "1" : "0"}`
       if (desk.screen.signature !== screenSig) {
         desk.screen.signature = screenSig
@@ -2283,7 +2276,6 @@ export function BrainMap({
   const coreHealthy = Boolean(system?.database?.ok && system?.cache?.ok)
   const workerPercent = data.capacity > 0 ? (data.activeWorkers / data.capacity) * 100 : 0
   const pulsesValue = pulsesPerMinute(tasksByProduct)
-  const liveWorkers = monitor?.live?.workers ?? []
 
   return (
     <section className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#04070f] text-white shadow-[0_30px_90px_-60px_rgba(0,0,0,0.95)]">
@@ -2299,64 +2291,6 @@ export function BrainMap({
             <div className="absolute inset-0 z-20 flex items-center justify-center px-6 text-center">
               <p className="max-w-sm text-xs leading-6 text-slate-400">{sceneError}</p>
             </div>
-          ) : null}
-
-          {/* system overview */}
-          {showHud ? (
-          <div className="pointer-events-none absolute left-4 top-4 z-30 hidden w-[232px] rounded-lg border border-white/[0.12] bg-[#070d18]/95 p-3 backdrop-blur-md sm:block" dir="rtl">
-            <div className="flex items-center justify-between">
-              <p className="text-[11.5px] font-semibold text-slate-100">نمای کلی دفتر</p>
-              <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-slate-600">sys</span>
-            </div>
-            <div className="mt-1 border-b border-white/[0.06] pb-2">
-              <Sparkline values={history.map((point) => point.online)} color="#38bdf8" />
-            </div>
-            <div className="mt-2 space-y-1.5">
-              {[
-                { label: "ارباب‌رجوع آنلاین", value: fa(onlineCount), tone: "text-emerald-300" },
-                { label: "ورکر فعال", value: `${fa(data.activeWorkers)} / ${fa(data.capacity)}`, tone: "text-sky-300" },
-                { label: "اجرای در جریان", value: fa(monitor?.counts?.running ?? 0), tone: "text-indigo-300" },
-                { label: "خطای ۲۴ ساعت", value: fa(system?.issues_24h ?? 0), tone: "text-rose-300" },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between text-[10.5px]">
-                  <span className="text-slate-500">{row.label}</span>
-                  <span className={cn("font-mono text-[11px] font-medium tabular-nums", row.tone)}>{row.value}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 border-t border-white/[0.06] pt-2">
-              <div className="flex items-center justify-between">
-                <p className="text-[9.5px] text-slate-500">بار ورکرها</p>
-                <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-slate-600">
-                  {monitor?.live?.ok ? "live" : "n/a"}
-                </span>
-              </div>
-              <div className="mt-1.5 space-y-1.5">
-                {liveWorkers.slice(0, 3).map((worker) => {
-                  const concurrency = worker.concurrency ?? 1
-                  const percent = Math.min(100, (worker.active / Math.max(concurrency, 1)) * 100)
-                  return (
-                    <div key={worker.hostname}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-mono text-[8.5px] text-slate-400" dir="ltr">
-                          {worker.hostname.split("@").pop()}
-                        </span>
-                        <span className="shrink-0 font-mono text-[8.5px] tabular-nums text-slate-500">
-                          {worker.active}/{concurrency}
-                        </span>
-                      </div>
-                      <div className="mt-1 h-[2px] w-full overflow-hidden rounded-full bg-white/[0.06]">
-                        <div className="h-full rounded-full bg-sky-400/70" style={{ width: `${Math.max(3, percent)}%` }} />
-                      </div>
-                    </div>
-                  )
-                })}
-                {liveWorkers.length === 0 ? (
-                  <p className="py-0.5 text-center text-[9px] text-slate-600">ورکری گزارش نشده است.</p>
-                ) : null}
-              </div>
-            </div>
-          </div>
           ) : null}
 
           {/* 3d hint + reset */}

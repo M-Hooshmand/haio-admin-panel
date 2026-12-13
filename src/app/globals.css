@@ -61,15 +61,15 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: 4px 11px;
+  gap: 0;
+  padding: 3px 9px;
   border: 1px solid rgba(233, 185, 92, 0.35);
   border-radius: 6px;
   background: rgba(6, 12, 22, 0.84);
   color: #e8f0fa;
   font-family: var(--font-sans);
-  font-size: 10.5px;
-  line-height: 1.4;
+  font-size: 9.5px;
+  line-height: 1.35;
   white-space: nowrap;
   pointer-events: none;
   box-shadow:
@@ -94,12 +94,12 @@ body {
 }
 
 .office-chip-title {
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
 }
 
 .office-chip-role {
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 500;
   color: #e9b95c;
   direction: rtl;
