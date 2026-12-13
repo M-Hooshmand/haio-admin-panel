@@ -290,9 +290,10 @@ export default function InfrastructureBrainPage() {
             <div>
               <h2 className="text-[15px] font-semibold tracking-tight text-white">مغز زندهٔ زیرساخت</h2>
               <p className="mt-1.5 max-w-2xl text-[11px] leading-5 text-slate-500">
-                هر نورون یک وظیفهٔ واقعی از زمان‌بند Celery است. درخواست کلاینت‌ها روی سیم‌ها به
-                ورکر محصول می‌رسد و پاسخ از هستهٔ مرکزی به نود محصول برمی‌گردد. موس را روی هر
-                نقطه ببرید تا جزئیات وظیفه، محصول و کلاینت را ببینید.
+                هر میز، یک محصول است: کارمندِ آن وظایف واقعی زمان‌بند Celery را اجرا می‌کند و
+                کابل دادهٔ سیستمش به رک «مغز سیستم» می‌رسد. ارباب‌رجوع‌های آنلاین هر بخش جلوی
+                میز همان کارمند می‌ایستند. موس را روی هر میز، آدمک، سیم یا رک ببرید تا جزئیات
+                وظیفه، محصول و کاربر را ببینید.
               </p>
             </div>
           </div>
@@ -336,9 +337,9 @@ export default function InfrastructureBrainPage() {
             tone="emerald"
           />
           <Kpi
-            label="نورون‌های وظیفه"
-            value={formatNumber(workerCount)}
-            hint={`در ${formatNumber(PRODUCTS.length)} خوشهٔ محصول`}
+            label="میزهای کارمند"
+            value={formatNumber(PRODUCTS.length)}
+            hint={`${formatNumber(workerCount)} وظیفه روی ${formatNumber(PRODUCTS.length)} میز`}
             icon={Waypoints}
             tone="indigo"
           />
@@ -403,8 +404,9 @@ export default function InfrastructureBrainPage() {
 
       <p className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
         <Loader2 className={cn("h-3 w-3", isLoading && "animate-spin")} />
-        داده‌ها از فعالیت زندهٔ کلاینت‌ها، رجیستری زمان‌بند Celery، چرخهٔ اجرای وظیفه‌ها و
-        رخدادهای سلامت بک‌اند گرفته می‌شود؛ هیچ سیگنال ساختگی روی نقشه نیست.
+        هر کارمند و هر کابل روی این دفتر به دادهٔ واقعی وصل است: فعالیت زندهٔ کلاینت‌ها،
+        رجیستری زمان‌بند Celery، چرخهٔ اجرای وظیفه‌ها و رخدادهای سلامت بک‌اند. هیچ سیگنال
+        ساختگی روی صحنه نیست.
       </p>
     </div>
   )

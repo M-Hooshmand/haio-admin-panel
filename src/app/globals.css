@@ -56,88 +56,62 @@ body {
   border-radius: 999px;
 }
 
-/* Live infrastructure brain */
-@keyframes brain-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes brain-spin-reverse {
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-@keyframes brain-core-pulse {
+/* Live infrastructure office (brain map) */
+@keyframes office-sway {
   0%,
   100% {
-    opacity: 0.45;
-    transform: scale(0.92);
+    transform: translateY(0);
   }
   50% {
-    opacity: 0.85;
-    transform: scale(1.05);
+    transform: translateY(-1.5px);
   }
 }
 
-@keyframes brain-ring {
-  0% {
-    opacity: 0.45;
-    transform: scale(0.82);
-  }
-  80%,
-  100% {
-    opacity: 0;
-    transform: scale(1.55);
-  }
-}
-
-@keyframes brain-node-pulse {
+@keyframes office-led {
   0%,
   100% {
-    opacity: 0.45;
-  }
-  50% {
     opacity: 1;
   }
+  45%,
+  55% {
+    opacity: 0.22;
+  }
 }
 
-.brain-spin-slow,
-.brain-spin-reverse,
-.brain-core-pulse,
-.brain-ring,
-.brain-node-pulse {
+@keyframes office-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.office-client,
+.office-pulse,
+.office-led {
   transform-box: fill-box;
+}
+
+.office-client {
+  transform-origin: center bottom;
+  animation: office-sway 4.6s ease-in-out infinite;
+}
+
+.office-pulse {
   transform-origin: center;
+  animation: office-pulse 2.8s ease-in-out infinite;
 }
 
-.brain-spin-slow {
-  animation: brain-spin 34s linear infinite;
-}
-
-.brain-spin-reverse {
-  animation: brain-spin-reverse 26s linear infinite;
-}
-
-.brain-core-pulse {
-  animation: brain-core-pulse 5.5s ease-in-out infinite;
-}
-
-.brain-ring {
-  animation: brain-ring 4.5s ease-out infinite;
-}
-
-.brain-node-pulse {
-  animation: brain-node-pulse 3.6s ease-in-out infinite;
+.office-led {
+  animation: office-led 2.6s steps(2, end) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brain-spin-slow,
-  .brain-spin-reverse,
-  .brain-core-pulse,
-  .brain-ring,
-  .brain-node-pulse {
+  .office-client,
+  .office-pulse,
+  .office-led {
     animation: none;
   }
 }
