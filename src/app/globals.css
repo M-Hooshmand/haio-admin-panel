@@ -62,21 +62,18 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 0;
-  padding: 3px 9px;
-  border: 1px solid rgba(233, 185, 92, 0.35);
-  border-radius: 6px;
-  background: rgba(6, 12, 22, 0.84);
+  padding: 1.5px 6px;
+  border: 1px solid rgba(233, 185, 92, 0.28);
+  border-radius: 4px;
+  background: rgba(6, 12, 22, 0.48);
   color: #e8f0fa;
   font-family: var(--font-sans);
-  font-size: 9.5px;
-  line-height: 1.35;
+  font-size: 8px;
+  line-height: 1.25;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow:
-    0 6px 24px rgba(0, 0, 0, 0.5),
-    0 0 18px rgba(233, 185, 92, 0.08);
-  backdrop-filter: blur(6px);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  transition: border-color 0.3s ease;
 }
 
 .office-chip::after {
@@ -94,8 +91,9 @@ body {
 }
 
 .office-chip-title {
-  font-size: 10.5px;
+  font-size: 8.5px;
   font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .office-chip-role {

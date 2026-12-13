@@ -1398,10 +1398,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const chipTitle = document.createElement("span")
     chipTitle.className = "office-chip-title"
     chipTitle.textContent = def.label
-    const chipRole = document.createElement("span")
-    chipRole.className = "office-chip-role"
-    chipRole.textContent = def.role
-    chip.append(chipTitle, chipRole)
+    chip.append(chipTitle)
     const chipObject = new CSS2DObject(chip)
     chipObject.position.set(0, 0.3, 0.78)
     group.add(chipObject)
