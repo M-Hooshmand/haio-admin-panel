@@ -34,13 +34,13 @@ import { cn } from "@/lib/utils"
 /* layout constants                                                    */
 /* ------------------------------------------------------------------ */
 
-const DESK_X = [-8.8, -4.4, 0, 4.4, 8.8] as const
+const DESK_X = [-12.8, -6.4, 0, 6.4, 12.8] as const
 const DESK_Z = [-4.9, -0.7, 3.5] as const
 const DESK_PER_ROW = 5
 const MAX_CLIENTS = 24
 const MAX_CLIENTS_PER_DESK = 6
 const CLIENT_SLOT_X = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5] as const
-const GAPS = [-11.6, -6.6, -2.2, 2.2, 6.6, 10.6] as const
+const GAPS = [-9.6, -3.2, 3.2, 9.6] as const
 const DOOR = new THREE.Vector3(-13.4, 0, 6.8)
 const FRONT_AISLE_Z = 6.2
 const MID_CORRIDOR_Z = 1.7
@@ -1023,9 +1023,9 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   const aspect = width / height
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
-  const target = new THREE.Vector3(1.0, 1.95, 0.4)
+  const target = new THREE.Vector3(0, 1.95, 0.2)
 
-  const viewHeight = Math.max(21, 30 / Math.max(1, aspect))
+  const viewHeight = Math.max(22.5, 30 / Math.max(1, aspect))
   const halfH = viewHeight / 2
   const halfW = halfH * aspect
   camera.left = -halfW
@@ -1959,7 +1959,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const widthNow = Math.max(1, host.clientWidth)
     const heightNow = Math.max(1, host.clientHeight)
     const aspectNow = widthNow / heightNow
-    const view = Math.max(21, 30 / Math.max(1, aspectNow))
+    const view = Math.max(22.5, 30 / Math.max(1, aspectNow))
     camera.left = -view * aspectNow / 2
     camera.right = view * aspectNow / 2
     camera.top = view / 2
