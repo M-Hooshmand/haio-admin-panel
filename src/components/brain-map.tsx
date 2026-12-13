@@ -48,8 +48,8 @@ const REAR_CORRIDOR_Z = -2.6
 /** The front row holds the three extra products, centered (cols 1..3). */
 const FRONT_COLS = [1, 2, 3] as const
 
-const RACK_X = 12.4
-const RACK_Z = 3.5
+const RACK_X = 13.5
+const RACK_Z = -7.0
 const RACK_W = 2.8
 const RACK_H = 5.2
 const RACK_D = 1.4
@@ -1685,8 +1685,8 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
 
     // Enlarged invisible hit target so hovering a visitor is easy (the figure
     // itself is thin, so a thin raycast made desktop tooltips win instead).
-    const hitBox = new THREE.Mesh(kit.box(0.5, 1.72, 0.55), kit.basic("#000000", { opacity: 0 }))
-    hitBox.position.y = 0.86
+    const hitBox = new THREE.Mesh(kit.box(0.6, 1.85, 0.6), kit.basic("#000000", { opacity: 0 }))
+    hitBox.position.y = 0.92
     hitBox.name = "client-hit"
     group.add(hitBox)
 
@@ -1873,11 +1873,21 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     updatePointer(event)
     raycaster.setFromCamera(pointer, camera)
     const hits = raycaster.intersectObjects(interactive, true)
+    // Prefer a visitor (person) whenever the ray grazes one — a near desk in a
+    // row in front of the visitor must not steal the hover. Otherwise use the
+    // nearest desk/rack.
     let key: string | null = null
+    let deskKey: string | null = null
     for (const hit of hits) {
-      key = findKey(hit.object)
-      if (key) break
+      const found = findKey(hit.object)
+      if (!found) continue
+      if (found.startsWith("client:")) {
+        key = found
+        break
+      }
+      if (!deskKey) deskKey = found
     }
+    if (!key) key = deskKey
     let anchor = hoverPoint
     if (key && key.startsWith("client:")) {
       const walker = walkers.find((entry) => entry.key === key.slice(7))
