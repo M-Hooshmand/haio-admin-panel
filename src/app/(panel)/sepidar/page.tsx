@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  Database,
   FilePlus2,
   FileSpreadsheet,
   Landmark,
@@ -28,6 +29,7 @@ import {
   X,
 } from "lucide-react"
 import { api } from "@/lib/api"
+import { SepidarTablesTab } from "./tables-tab"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { formatJalaliShort } from "@/lib/jalali"
@@ -208,7 +210,16 @@ interface AccountOption {
   is_active: boolean
 }
 
-type Tab = "overview" | "vouchers" | "new" | "ledger" | "sheet" | "pnl" | "accounts" | "parties"
+type Tab =
+  | "overview"
+  | "vouchers"
+  | "new"
+  | "ledger"
+  | "sheet"
+  | "pnl"
+  | "accounts"
+  | "parties"
+  | "tables"
 
 const TABS: { key: Tab; label: string; icon: typeof Activity }[] = [
   { key: "overview", label: "نمای کلی", icon: Activity },
@@ -219,6 +230,7 @@ const TABS: { key: Tab; label: string; icon: typeof Activity }[] = [
   { key: "pnl", label: "سود و زیان", icon: TrendingUp },
   { key: "accounts", label: "کدینگ حساب‌ها", icon: BookOpen },
   { key: "parties", label: "اشخاص", icon: Users },
+  { key: "tables", label: "همهٔ جدول‌ها", icon: Database },
 ]
 
 const GROUP_LABELS: Record<string, string> = {
@@ -235,6 +247,7 @@ const JOB_LABELS: Record<string, string> = {
   ping: "پینگ",
   sync_full: "همگام‌سازی کامل",
   sync_incremental: "همگام‌سازی تدریجی",
+  sync_tables: "همگام‌سازی همهٔ جدول‌ها",
   post_voucher: "ثبت سند",
 }
 
@@ -711,6 +724,15 @@ export default function SepidarPage() {
           <Button size="sm" onClick={() => void runJob("sync_full")} disabled={busy || !device?.is_online}>
             <Play className="h-4 w-4" />
             همگام‌سازی کامل
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void runJob("sync_tables")}
+            disabled={busy || !device?.is_online}
+          >
+            <Database className="h-4 w-4" />
+            کل داده‌ها
           </Button>
         </div>
       </div>
@@ -1558,6 +1580,8 @@ export default function SepidarPage() {
       ) : null}
 
       {/* ---------------------------------------------------------------- */}
+      {tab === "tables" ? <SepidarTablesTab /> : null}
+
       {tab === "parties" ? (
         <Card className="p-0">
           <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
