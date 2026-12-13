@@ -89,6 +89,10 @@ body {
   background: linear-gradient(to bottom, rgba(233, 185, 92, 0.55), transparent);
 }
 
+.office-chip:not(.office-chip-rack)::after {
+  display: none;
+}
+
 .office-chip-title {
   font-size: 11.5px;
   font-weight: 600;

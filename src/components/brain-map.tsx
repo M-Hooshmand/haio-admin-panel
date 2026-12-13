@@ -1377,7 +1377,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     chipStat.className = "office-chip-stat"
     chip.append(chipTitle, chipRole, chipStat)
     const chipObject = new CSS2DObject(chip)
-    chipObject.position.set(0, 1.62, 0.72)
+    chipObject.position.set(0, 0.3, 0.78)
     group.add(chipObject)
 
     // screen painting
