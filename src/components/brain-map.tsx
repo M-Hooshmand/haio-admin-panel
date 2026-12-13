@@ -1683,6 +1683,13 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const group = parts.root
     group.userData.key = `client:${client.user.id}`
 
+    // Enlarged invisible hit target so hovering a visitor is easy (the figure
+    // itself is thin, so a thin raycast made desktop tooltips win instead).
+    const hitBox = new THREE.Mesh(kit.box(0.5, 1.72, 0.55), kit.basic("#000000", { opacity: 0 }))
+    hitBox.position.y = 0.86
+    hitBox.name = "client-hit"
+    group.add(hitBox)
+
     const startStanding = index % 2 === 0
     const walker: Walker = {
       key: `${client.user.id}`,
