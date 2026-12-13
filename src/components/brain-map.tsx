@@ -49,7 +49,7 @@ const REAR_CORRIDOR_Z = -2.6
 const FRONT_COLS = [1, 2, 3] as const
 
 const RACK_X = 12.4
-const RACK_Z = -4.9
+const RACK_Z = 3.5
 const RACK_W = 2.8
 const RACK_H = 5.2
 const RACK_D = 1.4
