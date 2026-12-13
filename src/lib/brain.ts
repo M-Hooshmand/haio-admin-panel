@@ -212,6 +212,9 @@ export type ProductKey =
   | "hosting"
   | "didban"
   | "platform"
+  | "wordpress"
+  | "android"
+  | "anydesk"
 
 export interface ProductDefinition {
   key: ProductKey
@@ -229,10 +232,13 @@ export const PRODUCTS: ProductDefinition[] = [
   { key: "billing", label: "مالی و اشتراک", hint: "فاکتور و کیف پول", role: "کارشناس مالی", color: "#22d3ee" },
   { key: "tickets", label: "پشتیبانی", hint: "تیکت و ایجنت", role: "پشتیبان کاربران", color: "#94a3b8" },
   { key: "campaigns", label: "رشد و کمپین", hint: "ایمیل و بله", role: "کارشناس رشد", color: "#c084fc" },
-  { key: "devices", label: "دستگاه‌های ابری", hint: "اندروید و دسکتاپ", role: "کارشناس دسکتاپ ابری", color: "#60a5fa" },
-  { key: "hosting", label: "میزبانی و CDN", hint: "وردپرس و CDN", role: "کارشناس میزبانی", color: "#7dd3fc" },
+  { key: "devices", label: "دستگاه‌های ابری", hint: "دسکتاپ ابری", role: "کارشناس دسکتاپ ابری", color: "#60a5fa" },
+  { key: "hosting", label: "میزبانی و CDN", hint: "CDN، دامنه و DNS", role: "کارشناس میزبانی", color: "#7dd3fc" },
   { key: "didban", label: "دیدبان", hint: "پایش دسترس‌پذیری و سرور", role: "کارشناس پایش", color: "#34d399" },
   { key: "platform", label: "هستهٔ پلتفرم", hint: "پنل و ایجنت‌ها", role: "مهندس زیرساخت", color: "#64748b" },
+  { key: "wordpress", label: "هاست وردپرسی", hint: "وردپرس مدیریت‌شده", role: "کارشناس وردپرس", color: "#fb923c" },
+  { key: "android", label: "اندروید ابری", hint: "دستگاه اندروید ابری", role: "کارشناس اندروید ابری", color: "#4ade80" },
+  { key: "anydesk", label: "انی‌دسک هوشمند", hint: "پشتیبانی از راه دور", role: "کارشناس پشتیبانی راه دور", color: "#f472b6" },
 ]
 
 export const PRODUCT_BY_KEY: Record<ProductKey, ProductDefinition> = PRODUCTS.reduce(
@@ -385,12 +391,14 @@ const SECTION_PRODUCT: Record<string, ProductKey> = {
   dns: "hosting",
   waf: "hosting",
   ssl: "hosting",
-  wordpress: "hosting",
+  wordpress: "wordpress",
   didban: "didban",
-  android: "devices",
-  "android-cloud": "devices",
+  android: "android",
+  "android-cloud": "android",
   desktop: "devices",
   desktops: "devices",
+  anydesk: "anydesk",
+  "remote-support": "anydesk",
   brain: "platform",
 }
 
@@ -434,6 +442,7 @@ export const SECTION_LABELS: Record<string, string> = {
   "android-cloud": "اندروید ابری",
   desktop: "دسکتاپ ابری",
   desktops: "دسکتاپ ابری",
+  anydesk: "انی‌دسک هوشمند",
 }
 
 export function productForSection(section: string | null | undefined): ProductKey {
@@ -453,6 +462,9 @@ const BACKEND_ISSUE_PRODUCT: Record<string, ProductKey> = {
   tickets: "tickets",
   platform: "platform",
   didban: "didban",
+  wordpress: "wordpress",
+  android: "android",
+  anydesk: "anydesk",
 }
 
 export function productForIssueProduct(product: string | null | undefined): ProductKey {
@@ -483,8 +495,11 @@ function taskProduct(task: string): ProductKey {
   if (value.includes("didban")) return "didban"
   if (value.includes("haioflash")) return "haioflash"
   if (value.includes("antisanction") || value.includes("haiogate")) return "haiogate"
-  if (value.includes("android") || value.includes("desktop")) return "devices"
-  if (value.includes("cdn") || value.includes("wordpress")) return "hosting"
+  if (value.includes("anydesk") || value.includes("remote_support")) return "anydesk"
+  if (value.includes("wordpress")) return "wordpress"
+  if (value.includes("android")) return "android"
+  if (value.includes("desktop")) return "devices"
+  if (value.includes("cdn")) return "hosting"
   if (value.includes("ticket")) return "tickets"
   // Applications own the "billing suspension" tasks, so check it before billing.
   if (

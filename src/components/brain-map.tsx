@@ -35,15 +35,18 @@ import { cn } from "@/lib/utils"
 /* ------------------------------------------------------------------ */
 
 const DESK_X = [-8.8, -4.4, 0, 4.4, 8.8] as const
-const DESK_Z = [-4.3, 1.5] as const
+const DESK_Z = [-4.9, -0.7, 3.5] as const
 const DESK_PER_ROW = 5
 const MAX_CLIENTS = 24
 const MAX_CLIENTS_PER_DESK = 6
 const CLIENT_SLOT_X = [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5] as const
 const GAPS = [-11.6, -6.6, -2.2, 2.2, 6.6, 10.6] as const
-const DOOR = new THREE.Vector3(-13.4, 0, 5.4)
-const FRONT_AISLE_Z = 5.1
-const BACK_CORRIDOR_Z = -1.1
+const DOOR = new THREE.Vector3(-13.4, 0, 6.8)
+const FRONT_AISLE_Z = 6.2
+const MID_CORRIDOR_Z = 1.7
+const REAR_CORRIDOR_Z = -2.6
+/** The front row holds the three extra products, centered (cols 1..3). */
+const FRONT_COLS = [1, 2, 3] as const
 
 const RACK_X = 12.4
 const RACK_Z = -4.9
@@ -51,7 +54,7 @@ const RACK_W = 2.8
 const RACK_H = 5.2
 const RACK_D = 1.4
 const RACK_LEFT = RACK_X - RACK_W / 2
-const PORT_Y = [0.95, 1.33, 1.71, 2.09, 2.47, 2.85, 3.23, 3.61, 3.99, 4.37] as const
+const PORT_Y = [0.95, 1.27, 1.59, 1.91, 2.23, 2.55, 2.87, 3.19, 3.51, 3.83, 4.15, 4.47, 4.79] as const
 
 const GOLD = "#e9b95c"
 const CYAN = "#67e8f9"
@@ -62,6 +65,20 @@ const HAIR_TONES = ["#121a26", "#1f2937", "#382a1f", "#0c1420", "#3a2c20"]
 const SHIRT_TONES = ["#5b86b1", "#6d98c2", "#4f7fa6", "#6493bd", "#5782a8", "#7599c0"]
 const CLIENT_SHIRTS = ["#33475f", "#3a5069", "#2f4459", "#3d4a5f", "#2f4a55", "#3c4a63"]
 const EMPLOYEE_SHIRTS = ["#e6edf5", "#dbe5f0", "#eef3f9", "#d3e0ec", "#e2ebf4", "#cbdbea"]
+
+/**
+ * Map a product index to its desk position. Rows 0 and 1 hold 5 desks each;
+ * the front row (row 2) holds the three extra products, centered.
+ */
+function deskPlacement(index: number): { x: number; z: number; row: number; col: number } {
+  if (index < DESK_PER_ROW) return { x: DESK_X[index], z: DESK_Z[0], row: 0, col: index }
+  if (index < DESK_PER_ROW * 2) {
+    const col = index - DESK_PER_ROW
+    return { x: DESK_X[col], z: DESK_Z[1], row: 1, col }
+  }
+  const col = FRONT_COLS[index - DESK_PER_ROW * 2] ?? FRONT_COLS[1]
+  return { x: DESK_X[col], z: DESK_Z[2], row: 2, col }
+}
 
 /* ------------------------------------------------------------------ */
 /* types                                                               */
@@ -846,15 +863,43 @@ function buildStandingFigure(
     root.add(arm)
   })
 
+  // neck
+  root.add(place(meshOf(kit.cylinder(0.05, 0.07, 0.12, 12), skinMaterial), [0, 1.16, 0]))
+
   const head = new THREE.Group()
   head.position.set(0, 1.34, 0)
-  const skull = meshOf(kit.sphere(0.135, 22), skinMaterial, { cast: true })
+
+  // skull
+  const skull = meshOf(kit.sphere(0.165, 22), skinMaterial, { cast: true })
   head.add(skull)
+
+  // hair: back + top (covers the back hemisphere, leaves the face clear)
   const hairCap = meshOf(
-    kit.geo(`hair|${options.hair}`, () => new THREE.SphereGeometry(0.142, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+    kit.geo(`hair|${options.hair}`, () => new THREE.SphereGeometry(0.18, 20, 14, Math.PI, Math.PI, 0, Math.PI * 0.62)),
     hairMaterial,
   )
-  head.add(place(hairCap, [0, 0.008, -0.006]))
+  head.add(place(hairCap, [0, 0, 0]))
+  // fringe across the forehead
+  head.add(place(meshOf(kit.box(0.2, 0.05, 0.05), hairMaterial), [0, 0.08, 0.12]))
+
+  // face
+  const faceMaterial = kit.solid("#1a2434", { roughness: 0.5 })
+  const eyeWhite = kit.solid("#eef4fb", { roughness: 0.4 })
+  const noseMaterial = kit.solid("#c98d66", { roughness: 0.82 })
+  const mouthMaterial = kit.solid("#8a4b52", { roughness: 0.6 })
+
+  // eyes (white + pupil)
+  head.add(place(meshOf(kit.sphere(0.03, 14), eyeWhite), [0.058, 0.025, 0.122]))
+  head.add(place(meshOf(kit.sphere(0.03, 14), eyeWhite), [-0.058, 0.025, 0.122]))
+  head.add(place(meshOf(kit.sphere(0.014, 12), faceMaterial), [0.058, 0.025, 0.146]))
+  head.add(place(meshOf(kit.sphere(0.014, 12), faceMaterial), [-0.058, 0.025, 0.146]))
+  // eyebrows
+  head.add(place(meshOf(kit.box(0.056, 0.014, 0.012), faceMaterial), [0.058, 0.074, 0.13]))
+  head.add(place(meshOf(kit.box(0.056, 0.014, 0.012), faceMaterial), [-0.058, 0.074, 0.13]))
+  // nose
+  head.add(place(meshOf(kit.sphere(0.018, 12), noseMaterial), [0, -0.005, 0.148]))
+  // mouth
+  head.add(place(meshOf(kit.box(0.06, 0.015, 0.012), mouthMaterial), [0, -0.072, 0.14]))
   head.rotation.y = 0
   root.add(head)
 
@@ -937,8 +982,6 @@ interface DeskHandle {
   def: ProductDefinition
   group: THREE.Group
   screen: LabelSlot<{ running: number; alert: boolean }>
-  beacon: THREE.Mesh
-  beaconMaterial: THREE.MeshStandardMaterial
   chip: HTMLElement
   employee: FigureParts & { typingPhase: number }
   busy: boolean
@@ -946,24 +989,27 @@ interface DeskHandle {
 
 function deskRoute(deskX: number, deskZ: number, slot: number): { home: THREE.Vector3; route: THREE.Vector3[] } {
   const home = new THREE.Vector3(deskX + CLIENT_SLOT_X[slot], 0, deskZ + 1.55)
-  if (deskZ > 0) {
-    return {
-      home,
-      route: [DOOR.clone(), new THREE.Vector3(-9.6, 0, FRONT_AISLE_Z), new THREE.Vector3(home.x, 0, FRONT_AISLE_Z), home.clone()],
-    }
-  }
+  const row = DESK_Z.indexOf(deskZ as (typeof DESK_Z)[number])
   const gap = GAPS.reduce((best, current) => (Math.abs(current - deskX) < Math.abs(best - deskX) ? current : best), GAPS[0])
-  return {
-    home,
-    route: [
-      DOOR.clone(),
-      new THREE.Vector3(-9.6, 0, FRONT_AISLE_Z),
+  const points: THREE.Vector3[] = [DOOR.clone(), new THREE.Vector3(-9.6, 0, FRONT_AISLE_Z)]
+  if (row === 0) {
+    points.push(
       new THREE.Vector3(gap, 0, FRONT_AISLE_Z),
-      new THREE.Vector3(gap, 0, BACK_CORRIDOR_Z),
-      new THREE.Vector3(home.x, 0, BACK_CORRIDOR_Z),
-      home.clone(),
-    ],
+      new THREE.Vector3(gap, 0, MID_CORRIDOR_Z),
+      new THREE.Vector3(gap, 0, REAR_CORRIDOR_Z),
+      new THREE.Vector3(home.x, 0, REAR_CORRIDOR_Z),
+    )
+  } else if (row === 1) {
+    points.push(
+      new THREE.Vector3(gap, 0, FRONT_AISLE_Z),
+      new THREE.Vector3(gap, 0, MID_CORRIDOR_Z),
+      new THREE.Vector3(home.x, 0, MID_CORRIDOR_Z),
+    )
+  } else {
+    points.push(new THREE.Vector3(home.x, 0, FRONT_AISLE_Z))
   }
+  points.push(home.clone())
+  return { home, route: points }
 }
 
 function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload | null) => void): OfficeSceneApi {
@@ -977,9 +1023,9 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   const aspect = width / height
 
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200)
-  const target = new THREE.Vector3(1.2, 1.95, -0.1)
+  const target = new THREE.Vector3(1.0, 1.95, 0.4)
 
-  const viewHeight = Math.max(19, 27.5 / Math.max(1, aspect))
+  const viewHeight = Math.max(21, 30 / Math.max(1, aspect))
   const halfH = viewHeight / 2
   const halfW = halfH * aspect
   camera.left = -halfW
@@ -1229,10 +1275,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   const deskByName = new Map<ProductKey, DeskHandle>()
 
   function buildDesk(def: ProductDefinition, index: number): DeskHandle {
-    const row = Math.floor(index / DESK_PER_ROW)
-    const col = index % DESK_PER_ROW
-    const x = DESK_X[col]
-    const z = DESK_Z[row]
+    const { x, z } = deskPlacement(index)
 
     const group = new THREE.Group()
     group.position.set(x, 0, z)
@@ -1275,39 +1318,35 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     strip.position.set(0, 0.73, 0.645)
     group.add(strip)
 
-    // monitor
+    // monitor (centered, low enough that the employee's face shows above it)
     const monitorBase = meshOf(kit.cylinder(0.22, 0.26, 0.035, 22), frame)
-    monitorBase.position.set(-0.42, 0.865, -0.28)
+    monitorBase.position.set(0, 0.86, -0.28)
     group.add(monitorBase)
-    const neck = meshOf(kit.box(0.07, 0.3, 0.07), frame)
-    neck.position.set(-0.42, 1.02, -0.3)
+    const neck = meshOf(kit.box(0.07, 0.14, 0.07), frame)
+    neck.position.set(0, 0.93, -0.28)
     group.add(neck)
 
-    const monitor = meshOf(kit.box(0.98, 0.58, 0.06), kit.solid("#0b1626", { roughness: 0.45, metalness: 0.4 }), { cast: true })
-    monitor.position.set(-0.42, 1.33, -0.3)
+    const monitor = meshOf(kit.box(0.92, 0.46, 0.06), kit.solid("#0b1626", { roughness: 0.45, metalness: 0.4 }), { cast: true })
+    monitor.position.set(0, 1.02, -0.28)
     group.add(monitor)
-    const monitorEdge = edges(kit.box(0.98, 0.58, 0.06), def.color, 0.55)
+    const monitorEdge = edges(kit.box(0.92, 0.46, 0.06), def.color, 0.55)
     monitorEdge.position.copy(monitor.position)
     group.add(monitorEdge)
 
-    const screenCanvas = makeCanvas(512, 312)
+    const screenCanvas = makeCanvas(640, 288)
     const screenTexture = canvasTexture(screenCanvas)
     const screenMaterial = kit.textured(screenTexture, { emissiveIntensity: 0.75 })
-    const screen = meshOf(kit.plane(0.88, 0.48), screenMaterial)
-    screen.position.set(-0.42, 1.33, -0.263)
+    const screen = meshOf(kit.plane(0.8, 0.36), screenMaterial)
+    screen.position.set(0, 1.02, -0.25)
     group.add(screen)
 
-    const screenGlow = kit.glowSprite(def.color, 1.7, 0.17)
-    screenGlow.position.set(-0.42, 1.36, -0.16)
-    group.add(screenGlow)
-
     // keyboard + mouse + mug
-    const keyboard = meshOf(kit.box(0.66, 0.03, 0.22), kit.solid("#0c1624", { roughness: 0.6, metalness: 0.2 }))
-    keyboard.position.set(0.02, 0.865, 0.18)
+    const keyboard = meshOf(kit.box(0.62, 0.03, 0.2), kit.solid("#0c1624", { roughness: 0.6, metalness: 0.2 }))
+    keyboard.position.set(0, 0.865, 0.16)
     group.add(keyboard)
     const mouse = meshOf(kit.sphere(0.06, 12), kit.solid("#0c1624", { roughness: 0.6, metalness: 0.2 }))
     mouse.scale.set(1, 0.55, 1.35)
-    mouse.position.set(0.45, 0.87, 0.16)
+    mouse.position.set(0.38, 0.87, 0.16)
     group.add(mouse)
 
     const mug = meshOf(kit.cylinder(0.055, 0.045, 0.11, 14), kit.solid("#dbe7f5", { roughness: 0.4 }))
@@ -1326,7 +1365,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
 
     // chair
     const chair = new THREE.Group()
-    chair.position.set(0.62, 0, -0.95)
+    chair.position.set(0, 0, -0.95)
     const seat = meshOf(kit.box(0.62, 0.08, 0.58), kit.solid("#101a29", { roughness: 0.7 }), { cast: true })
     seat.position.y = 0.48
     chair.add(seat)
@@ -1347,18 +1386,8 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     group.add(chair)
 
     const employee = buildEmployee(kit, index, def)
-    employee.root.position.set(0.62, -0.12, -0.95)
+    employee.root.position.set(0, -0.05, -0.95)
     group.add(employee.root)
-
-    // alert beacon on the monitor corner
-    const beaconMaterial = kit.solid("#fb7185", { emissive: "#fb7185", emissiveIntensity: 3.2 })
-    const beacon = meshOf(kit.sphere(0.065, 14), beaconMaterial)
-    beacon.position.set(0.02, 1.66, -0.24)
-    beacon.visible = false
-    group.add(beacon)
-    const beaconGlow = kit.glowSprite("#fb7185", 1.1, 0.55)
-    beaconGlow.position.copy(beacon.position)
-    group.add(beaconGlow)
 
     // interaction
     group.userData.key = `desk:${def.key}`
@@ -1392,8 +1421,6 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
           screenTexture.needsUpdate = true
         },
       },
-      beacon: beacon as THREE.Mesh,
-      beaconMaterial,
       chip,
       employee,
       busy: false,
@@ -1512,10 +1539,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
   const flows: Flow[] = []
 
   PRODUCTS.forEach((def, index) => {
-    const row = Math.floor(index / DESK_PER_ROW)
-    const col = index % DESK_PER_ROW
-    const x = DESK_X[col]
-    const z = DESK_Z[row]
+    const { x, z } = deskPlacement(index)
     const portY = PORT_Y[index]
     const under = z - 0.78
 
@@ -1585,7 +1609,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     scene.add(group)
   }
   plant(-13.4, -1.4, 1.15)
-  plant(10.9, 3.4, 0.95)
+  plant(11.9, 6.5, 0.9)
   plant(-2.2, 7.6, 0.8)
 
   const whiteboard = new THREE.Group()
@@ -1917,14 +1941,6 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
       const material = sprite.material as THREE.SpriteMaterial
       material.opacity = 0.24 + Math.max(0, Math.sin(time * 2.2 + index * 0.9)) * 0.35
     })
-    deskHandles.forEach((desk, index) => {
-      if (desk.beacon.visible) {
-        const pulse = 0.7 + Math.abs(Math.sin(time * 4 + index)) * 0.8
-        desk.beacon.scale.setScalar(pulse)
-        desk.beaconMaterial.emissiveIntensity = 2 + pulse * 2
-      }
-    })
-
     composer.render()
     labelRenderer.render(scene, camera)
   }
@@ -1943,7 +1959,7 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
     const widthNow = Math.max(1, host.clientWidth)
     const heightNow = Math.max(1, host.clientHeight)
     const aspectNow = widthNow / heightNow
-    const view = Math.max(19, 27.5 / Math.max(1, aspectNow))
+    const view = Math.max(21, 30 / Math.max(1, aspectNow))
     camera.left = -view * aspectNow / 2
     camera.right = view * aspectNow / 2
     camera.top = view / 2
@@ -1970,9 +1986,6 @@ function buildOfficeScene(host: HTMLDivElement, onHover: (payload: HoverPayload 
         desk.screen.paint({ running: node.running, alert: Boolean(node.alert) })
       }
       desk.busy = node.running > 0
-      desk.beacon.visible = Boolean(node.alert)
-      desk.beaconMaterial.color.set(node.alert ?? "#fb7185")
-      desk.beaconMaterial.emissive.set(node.alert ?? "#fb7185")
       desk.chip.classList.toggle("is-alert", Boolean(node.alert))
       desk.chip.classList.toggle("is-busy", node.running > 0)
     }
@@ -2198,8 +2211,7 @@ export function BrainMap({
     }
 
     const desks: DeskNode[] = PRODUCTS.map((def, index) => {
-      const row = Math.floor(index / DESK_PER_ROW)
-      const col = index % DESK_PER_ROW
+      const { x, z } = deskPlacement(index)
       const tasks = [...(tasksByProduct[def.key] ?? [])]
       const users = onlineByProduct.get(def.key) ?? []
       const shown = users.slice(0, MAX_CLIENTS_PER_DESK)
@@ -2212,8 +2224,8 @@ export function BrainMap({
       return {
         def,
         index,
-        x: DESK_X[col],
-        z: DESK_Z[row],
+        x,
+        z,
         tasks,
         running: runningByProduct.get(def.key) ?? 0,
         clients,
