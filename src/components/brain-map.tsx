@@ -34,8 +34,8 @@ import {
 /* layout constants                                                    */
 /* ------------------------------------------------------------------ */
 
-const MAX_CLIENTS = 24
-const MAX_CLIENTS_PER_DESK = 4
+const MAX_CLIENTS = 30
+const MAX_CLIENTS_PER_DESK = 6
 const GOLD = "#e9b95c"
 
 /* ------------------------------------------------------------------ */
@@ -361,7 +361,7 @@ export function BrainMap({
           ) : null}
 
           {/* live hint + HUD toggle */}
-          <div className="absolute right-4 top-4 z-30 flex items-center gap-2" dir="rtl">
+          <div className="absolute left-4 top-4 z-30 flex items-center gap-2" dir="rtl">
             {showHud ? (
               <span className="hidden items-center gap-1.5 rounded-md border border-white/20 bg-[#0b2b4a]/85 px-2.5 py-1 text-[9.5px] text-slate-100 shadow-sm backdrop-blur-md md:inline-flex">
                 <span className="relative flex h-1.5 w-1.5">
