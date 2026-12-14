@@ -131,18 +131,37 @@ function TopologyStrip({ topology }: { topology: BrainTopology | null }) {
   )
 }
 
+function cleanErrorMessage(value: string): string {
+  const text = value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  return text.length > 180 ? `${text.slice(0, 180)}…` : text
+}
+
 function extractError(error: unknown): string {
-  const data = (error as { response?: { data?: unknown } })?.response?.data
-  if (typeof data === "string") return data
+  const response = (error as { response?: { status?: number; data?: unknown } })?.response
+  const data = response?.data
+  if (typeof data === "string") {
+    const message = /<(!doctype|html)/i.test(data) ? "" : cleanErrorMessage(data)
+    if (message && !/^(server error|internal server error)$/i.test(message)) return message
+  }
   if (data && typeof data === "object") {
     const record = data as Record<string, unknown>
     if (typeof record.detail === "string") return record.detail
     for (const value of Object.values(record)) {
-      if (typeof value === "string") return value
+      if (typeof value === "string") return cleanErrorMessage(value)
     }
   }
   const message = (error as { message?: string })?.message
-  return message || "خطا در دریافت داده‌های زنده"
+  if (message) {
+    const statusMatch = message.match(/status code (\d{3})/i)
+    if (statusMatch) return `خطا در دریافت داده‌های زنده (${statusMatch[1]})`
+    return cleanErrorMessage(message)
+  }
+  return response?.status
+    ? `خطا در دریافت داده‌های زنده (${response.status})`
+    : "خطا در دریافت داده‌های زنده"
 }
 
 function formatClock(date: Date | null): string {
@@ -290,9 +309,9 @@ export default function InfrastructureBrainPage() {
             <div>
               <h2 className="text-[15px] font-semibold tracking-tight text-white">مغز زندهٔ زیرساخت</h2>
               <p className="mt-1.5 max-w-2xl text-[11px] leading-5 text-slate-500">
-                هر میز، یک محصول است: کارمندِ آن وظایف واقعی زمان‌بند Celery را اجرا می‌کند و
+                هر کانتر خدمت، یک محصول است: کارمندِ آن وظایف واقعی زمان‌بند Celery را اجرا می‌کند و
                 کابل دادهٔ سیستمش به رک «مغز سیستم» می‌رسد. ارباب‌رجوع‌های آنلاین هر بخش جلوی
-                میز همان کارمند می‌ایستند. موس را روی هر میز، آدمک، سیم یا رک ببرید تا جزئیات
+                کانتر همان محصول می‌ایستند. موس را روی هر کانتر، آدمک، سیم یا رک ببرید تا جزئیات
                 وظیفه، محصول و کاربر را ببینید.
               </p>
             </div>
@@ -404,7 +423,7 @@ export default function InfrastructureBrainPage() {
 
       <p className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400">
         <Loader2 className={cn("h-3 w-3", isLoading && "animate-spin")} />
-        هر کارمند و هر کابل روی این دفتر به دادهٔ واقعی وصل است: فعالیت زندهٔ کلاینت‌ها،
+        هر کارمند و هر کابل روی این سالن به دادهٔ واقعی وصل است: فعالیت زندهٔ کلاینت‌ها،
         رجیستری زمان‌بند Celery، چرخهٔ اجرای وظیفه‌ها و رخدادهای سلامت بک‌اند. هیچ سیگنال
         ساختگی روی صحنه نیست.
       </p>
