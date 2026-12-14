@@ -69,9 +69,9 @@ const SPAWN = { x: 122, y: 372 }
 const LOUNGE = { x: 34, y: 700, w: 220, h: 146 }
 
 const COUNTER_HALF = 68
-const COUNTER_TOP = 52
+const COUNTER_TOP = 80
 const STAND_OFFSETS = [-45, -27, -9, 9, 27, 45]
-const STAND_ROWS = [30, 40, 30, 40, 30, 40]
+const STAND_ROWS = [38, 48, 38, 48, 38, 48]
 const PERSON_SCALE = 1.24
 
 interface DeskSpot {
@@ -81,8 +81,8 @@ interface DeskSpot {
 
 const COUNTER_ROWS: { feet: number; xs: number[] }[] = [
   { feet: 470, xs: [250, 400, 550, 700, 850] },
-  { feet: 610, xs: [250, 395, 540, 685, 830] },
-  { feet: 750, xs: [360, 505, 650, 795] },
+  { feet: 610, xs: [325, 470, 615, 760, 905] },
+  { feet: 750, xs: [400, 545, 690, 835] },
 ]
 
 const DESK_SPOTS: DeskSpot[] = COUNTER_ROWS.flatMap((row) => row.xs.map((x) => ({ x, feet: row.feet })))
@@ -562,7 +562,7 @@ function drawPerson(
   ctx.globalAlpha = options.alpha ?? 1
   ctx.scale(options.scale ?? PERSON_SCALE, options.scale ?? PERSON_SCALE)
 
-  ellipse(ctx, 0, 1, 12, 4, "rgba(18, 30, 52, 0.20)")
+  ellipse(ctx, 0, 1, 12, 4, "rgba(14, 25, 44, 0.28)")
 
   const stride = walking ? Math.sin(phase * 2.4) : 0
   const bob = walking ? (Math.abs(stride) > 0.55 ? 1 : 0) : Math.sin(phase * 0.9) > 0.7 ? 1 : 0
@@ -1094,20 +1094,20 @@ function paintWall(ctx: CanvasRenderingContext2D, font: string) {
 
 function paintFloor(ctx: CanvasRenderingContext2D) {
   const grad = ctx.createLinearGradient(0, WALL_BOTTOM, 0, ART_H)
-  grad.addColorStop(0, "#eef4fa")
-  grad.addColorStop(0.4, "#e0eaf3")
-  grad.addColorStop(1, "#c3d2e2")
+  grad.addColorStop(0, "#e7f0f8")
+  grad.addColorStop(0.4, "#d7e4f0")
+  grad.addColorStop(1, "#b7c9dc")
   ctx.fillStyle = grad
   ctx.fillRect(0, WALL_BOTTOM, ART_W, ART_H - WALL_BOTTOM)
 
   // perspective tile seams
   for (const y of [340, 388, 444, 510, 586, 672, 768]) {
-    px(ctx, 0, y, ART_W, 1, "rgba(96, 122, 152, 0.12)")
+    px(ctx, 0, y, ART_W, 1, "rgba(78, 104, 136, 0.16)")
   }
   for (let i = -6; i <= 6; i += 1) {
     const xTop = 630 + i * 104
     const xBottom = 630 + i * 166
-    ctx.strokeStyle = "rgba(96, 122, 152, 0.10)"
+    ctx.strokeStyle = "rgba(78, 104, 136, 0.14)"
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(xTop, WALL_BOTTOM)
@@ -1451,7 +1451,7 @@ function drawCounter(
   const live = desk.running > 0 || desk.tasks.length > 0
   const online = desk.clients.length + desk.hidden.length
 
-  ellipse(ctx, x, feet + 4, 80, 12, "rgba(14, 26, 45, 0.20)")
+  ellipse(ctx, x, feet + 4, 84, 14, "rgba(14, 26, 45, 0.3)")
 
   const reflection = ctx.createLinearGradient(0, feet + 2, 0, feet + 26)
   reflection.addColorStop(0, alpha(alert ?? color, 0.16))
@@ -1473,6 +1473,13 @@ function drawCounter(
   }
   px(ctx, x - COUNTER_HALF, feet - 7, COUNTER_HALF * 2, 7, "#5e3914")
   px(ctx, x - COUNTER_HALF, feet - 7, COUNTER_HALF * 2, 1, "rgba(0, 0, 0, 0.25)")
+  // drawer seams under the sign board so the tall front does not read as a plain block
+  for (const gy of [top + 42, top + 58]) {
+    px(ctx, x - COUNTER_HALF + 9, gy, COUNTER_HALF * 2 - 18, 1, "rgba(70, 40, 12, 0.32)")
+    px(ctx, x - COUNTER_HALF + 9, gy + 1, COUNTER_HALF * 2 - 18, 1, "rgba(255, 224, 178, 0.10)")
+  }
+  px(ctx, x - 8, top + 46, 16, 2, "#c99a5e")
+  px(ctx, x - 8, top + 62, 16, 2, "#c99a5e")
 
   // counter top slab
   px(ctx, x - COUNTER_HALF - 5, top, COUNTER_HALF * 2 + 10, 9, "#d9b077")
@@ -1483,7 +1490,7 @@ function drawCounter(
   const signW = 124
   const signH = 30
   const sx = x - signW / 2
-  const sy = feet - 45
+  const sy = top + 7
   ctx.save()
   ctx.shadowColor = alpha(alert ?? color, alert ? 0.8 : 0.45)
   ctx.shadowBlur = alert ? 18 : 12
@@ -1559,7 +1566,7 @@ function drawRack(ctx: CanvasRenderingContext2D, data: OfficeData, time: number,
   const alert = data.brokerDown
   const accent = alert ? "#fb7185" : "#38bdf8"
 
-  ellipse(ctx, x, feet + 4, 60, 11, "rgba(10, 20, 36, 0.3)")
+  ellipse(ctx, x, feet + 4, 64, 13, "rgba(8, 17, 30, 0.36)")
   const glow = ctx.createLinearGradient(0, feet, 0, feet + 34)
   glow.addColorStop(0, alpha(accent, 0.22))
   glow.addColorStop(1, alpha(accent, 0))
@@ -1617,51 +1624,159 @@ function drawRack(ctx: CanvasRenderingContext2D, data: OfficeData, time: number,
 }
 
 function drawCables(ctx: CanvasRenderingContext2D, data: OfficeData, time: number) {
-  const trunkY = 808
-  const trunkStart = RACK.x - 24
-  const trunkEnd = 232
-
-  ctx.save()
-  ctx.lineWidth = 1
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.3)"
-  ctx.beginPath()
-  ctx.moveTo(trunkStart, RACK.feet - 2)
-  ctx.lineTo(trunkStart, trunkY)
-  ctx.lineTo(trunkEnd, trunkY)
-  ctx.stroke()
-
+  const feederX = 1046
+  const rows = new Map<number, { desk: DeskNode; spot: DeskSpot }[]>()
   for (const desk of data.desks) {
     const spot = DESK_SPOTS[desk.index]
     if (!spot) continue
-    ctx.strokeStyle = alpha(desk.def.color, 0.32)
+    const busY = spot.feet + 10
+    const list = rows.get(busY) ?? []
+    list.push({ desk, spot })
+    rows.set(busY, list)
+  }
+  const busYs = [...rows.keys()].sort((a, b) => a - b)
+  if (busYs.length === 0) return
+
+  const poly = (points: [number, number][], color: string, width: number) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
     ctx.beginPath()
-    ctx.moveTo(spot.x, trunkY)
-    ctx.lineTo(spot.x, spot.feet + 7)
+    points.forEach(([x, y], index) => {
+      if (index === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    })
     ctx.stroke()
-    px(ctx, spot.x - 1, trunkY - 1, 2, 2, alpha(desk.def.color, 0.75))
   }
 
-  // moving data dots on the trunk
-  for (let i = 0; i < 6; i += 1) {
-    const progress = (time * 0.12 + i / 6) % 1
-    const x = lerp(trunkStart, trunkEnd, progress)
-    const y = trunkY + (Math.sin(progress * 18) > 0 ? 0 : 0)
-    px(ctx, x, y - 1, 2, 2, "rgba(103, 232, 249, 0.7)")
-    const halo = ctx.createRadialGradient(x, y, 0, x, y, 7)
-    halo.addColorStop(0, "rgba(56, 189, 248, 0.35)")
+  // a recessed dark cable duct with a thin glowing core, readable on the light floor
+  const channel = (points: [number, number][], core: string) => {
+    poly(points, "rgba(8, 21, 36, 0.45)", 9)
+    poly(points, "#1b496e", 5)
+    poly(points, "#0a2138", 3.2)
+    poly(points, "rgba(125, 233, 255, 0.28)", 3)
+    poly(points, core, 2)
+  }
+
+  const glow = (x: number, y: number, radius: number, strength: number) => {
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, radius)
+    halo.addColorStop(0, `rgba(125, 233, 255, ${strength})`)
     halo.addColorStop(1, "rgba(56, 189, 248, 0)")
     ctx.fillStyle = halo
-    ctx.fillRect(x - 7, y - 7, 14, 14)
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2)
   }
 
-  // per-desk pulse climbing to the counter
-  for (const desk of data.desks) {
-    const spot = DESK_SPOTS[desk.index]
-    if (!spot) continue
-    const progress = (time * 0.28 + desk.index * 0.13) % 1
-    const y = lerp(trunkY, spot.feet + 8, progress)
-    px(ctx, spot.x, y, 1, 3, alpha(desk.def.color, 0.85))
+  ctx.save()
+  ctx.lineJoin = "round"
+  ctx.lineCap = "round"
+
+  const secondBus = busYs[Math.min(1, busYs.length - 1)]
+  const lastBus = busYs[busYs.length - 1]
+
+  // trunk out of the rack, up the right aisle and down the spine between rows
+  channel(
+    [
+      [RACK.x - 20, RACK.feet - 2],
+      [feederX, RACK.feet - 2],
+      [feederX, busYs[0]],
+    ],
+    "rgba(159, 240, 255, 0.9)",
+  )
+  for (const offset of [-3, 3]) {
+    poly(
+      [
+        [RACK.x - 20, RACK.feet - 2 + offset],
+        [feederX, RACK.feet - 2 + offset],
+      ],
+      "rgba(125, 233, 255, 0.35)",
+      1,
+    )
   }
+  if (lastBus > secondBus) {
+    channel(
+      [
+        [feederX, busYs[0]],
+        [feederX, secondBus],
+      ],
+      "rgba(159, 240, 255, 0.75)",
+    )
+  }
+
+  busYs.forEach((busY, rowIndex) => {
+    const entries = rows.get(busY) ?? []
+    if (entries.length === 0) return
+    const minX = Math.min(...entries.map((entry) => entry.spot.x)) - 54
+    const maxX = Math.max(...entries.map((entry) => entry.spot.x))
+
+    if (busY >= 700) {
+      // the bottom row routes around the waiting lounge instead of crossing it
+      const cornerX = maxX + 28
+      channel(
+        [
+          [feederX, secondBus],
+          [feederX, busY - 56],
+          [cornerX, busY - 56],
+          [cornerX, busY],
+          [minX, busY],
+        ],
+        "rgba(159, 240, 255, 0.85)",
+      )
+    } else {
+      channel(
+        [
+          [feederX, busY],
+          [minX, busY],
+        ],
+        "rgba(159, 240, 255, 0.85)",
+      )
+    }
+
+    // cable clips and the per-counter drop stub
+    for (let x = minX + 22; x < feederX; x += 56) {
+      px(ctx, x, busY - 1, 3, 2, "rgba(7, 19, 33, 0.6)")
+    }
+    for (const entry of entries) {
+      const x = entry.spot.x
+      const stubColor = alpha(entry.desk.def.color, 0.9)
+      poly(
+        [
+          [x, busY],
+          [x, entry.spot.feet + 1],
+        ],
+        "rgba(8, 21, 36, 0.45)",
+        5,
+      )
+      poly(
+        [
+          [x, busY],
+          [x, entry.spot.feet + 1],
+        ],
+        stubColor,
+        1.6,
+      )
+      px(ctx, x - 3, busY - 3, 6, 6, "#0a1e33")
+      px(ctx, x - 1, busY - 1, 2, 2, stubColor)
+    }
+
+    // moving packets along this row's bus
+    for (let i = 0; i < 2; i += 1) {
+      const progress = (time * 0.07 + rowIndex * 0.27 + i * 0.5) % 1
+      const dotX = lerp(feederX, minX, progress)
+      glow(dotX, busY, 10, 0.45)
+      px(ctx, dotX - 2, busY - 2, 4, 4, "#f2feff")
+    }
+
+    roundRect(ctx, feederX - 4, busY - 4, 8, 8, 1, "#0a1e33", "rgba(159, 240, 255, 0.55)", 1)
+    px(ctx, feederX - 1.5, busY - 1.5, 3, 3, "rgba(159, 240, 255, 0.95)")
+  })
+
+  // packets climbing the spine
+  for (let i = 0; i < 2; i += 1) {
+    const progress = (time * 0.09 + i * 0.5) % 1
+    const y = lerp(busYs[0], secondBus, progress)
+    glow(feederX, y, 9, 0.4)
+    px(ctx, feederX - 1.5, y - 2, 3, 5, "#eafcff")
+  }
+
   ctx.restore()
 }
 
@@ -1965,6 +2080,8 @@ export function buildOfficeScene(host: HTMLElement, onHover: (payload: HoverPayl
       const stand = deskStand(next.deskIndex, next.slot)
       const spin = Math.abs(Math.sin(id * 12.9898) * 43758.5453) % 1
       const spin2 = Math.abs(Math.sin(id * 78.233) * 12345.6789) % 1
+      const spawnX = SPAWN.x + (spin2 - 0.5) * 42
+      const spawnY = SPAWN.y + (spin - 0.5) * 16
       const visitor: Visitor = {
         id,
         user: next.user,
@@ -1972,8 +2089,8 @@ export function buildOfficeScene(host: HTMLElement, onHover: (payload: HoverPayl
         look,
         deskIndex: next.deskIndex,
         slot: next.slot,
-        x: SPAWN.x,
-        y: SPAWN.y,
+        x: spawnX,
+        y: spawnY,
         path: [],
         mode: "walk",
         face: "front",
@@ -1981,7 +2098,7 @@ export function buildOfficeScene(host: HTMLElement, onHover: (payload: HoverPayl
         alpha: reduced ? 1 : 0,
         leaving: false,
         speed: 62 + spin * 30,
-        delay: reduced ? 0 : spin2 * 3.4,
+        delay: reduced ? 0 : spin2 * 3.6,
       }
       if (reduced) {
         visitor.x = stand.x
@@ -1989,7 +2106,7 @@ export function buildOfficeScene(host: HTMLElement, onHover: (payload: HoverPayl
         visitor.mode = "stand"
         visitor.face = "back"
       } else {
-        visitor.path = findPath(SPAWN, stand)
+        visitor.path = findPath({ x: spawnX, y: spawnY }, stand)
       }
       visitors.set(id, visitor)
     }
@@ -2135,6 +2252,14 @@ export function buildOfficeScene(host: HTMLElement, onHover: (payload: HoverPayl
 
       layers.sort((a, b) => a.y - b.y)
       for (const layer of layers) layer.draw()
+
+      // gentle floor vignette: focuses the eye on the hall and separates it from the wall
+      const vignette = ctx.createRadialGradient(630, 600, 240, 630, 600, 720)
+      vignette.addColorStop(0, "rgba(6, 15, 28, 0)")
+      vignette.addColorStop(0.72, "rgba(6, 15, 28, 0.05)")
+      vignette.addColorStop(1, "rgba(6, 15, 28, 0.2)")
+      ctx.fillStyle = vignette
+      ctx.fillRect(0, WALL_BOTTOM, ART_W, ART_H - WALL_BOTTOM)
 
       currentHits = hits
       if (hoverKey) drawHover(ctx, hoverKey)
