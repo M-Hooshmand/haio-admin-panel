@@ -54,7 +54,7 @@ const RACK_W = 2.8
 const RACK_H = 5.2
 const RACK_D = 1.4
 const RACK_LEFT = RACK_X - RACK_W / 2
-const PORT_Y = [0.95, 1.27, 1.59, 1.91, 2.23, 2.55, 2.87, 3.19, 3.51, 3.83, 4.15, 4.47, 4.79] as const
+const PORT_Y = PRODUCTS.map((_, index) => 0.7 + index * (4.2 / Math.max(1, PRODUCTS.length - 1)))
 
 const GOLD = "#e9b95c"
 const CYAN = "#67e8f9"
