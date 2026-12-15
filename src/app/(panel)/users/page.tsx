@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   BadgeCheck,
+  Ban,
   Boxes,
   CalendarDays,
   ChevronLeft,
@@ -17,6 +18,7 @@ import {
   Search,
   Server,
   Shield,
+  Unlock,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -46,6 +48,9 @@ interface CustomerRow {
   is_staff?: boolean
   is_superuser?: boolean
   is_active: boolean
+  is_blocked?: boolean
+  block_reason?: string | null
+  block_date?: string | null
   created_at: string
   last_login: string | null
   last_activity: string
@@ -190,6 +195,7 @@ interface CustomerDetail {
   }[]
   wallet_charge_allowed: boolean
   auto_renew_allowed: boolean
+  block_allowed: boolean
 }
 
 const PAGE_SIZE = 25
@@ -716,6 +722,11 @@ export default function UsersPage() {
                           {!row.is_active ? (
                             <span className="rounded bg-rose-50 px-1.5 py-0.5 text-rose-600">غیرفعال</span>
                           ) : null}
+                          {row.is_blocked ? (
+                            <span className="rounded bg-rose-100 px-1.5 py-0.5 font-medium text-rose-700">
+                              بلاک شده
+                            </span>
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -939,10 +950,12 @@ function CustomerDrawer({
   const [error, setError] = useState("")
   const [charging, setCharging] = useState(false)
   const [armingAutoRenew, setArmingAutoRenew] = useState(false)
+  const [blockMode, setBlockMode] = useState<"block" | "unblock" | null>(null)
   const [notice, setNotice] = useState("")
 
   const role = useAuthStore((state) => state.role)
   const canCharge = role === "MANAGER" || role === "FINANCE"
+  const canBlock = detail?.block_allowed ?? (role === "MANAGER" || role === "OFFICE")
 
   const loadDetail = useCallback(async () => {
     setLoading(true)
@@ -976,6 +989,11 @@ function CustomerDrawer({
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="truncate text-base font-bold text-slate-900">{data.display_name}</h2>
                 <VerificationBadge row={data} compact />
+                {data.is_blocked ? (
+                  <span className="rounded-lg bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-700">
+                    بلاک شده
+                  </span>
+                ) : null}
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                 <span className="font-mono">#{data.id}</span>
@@ -985,7 +1003,7 @@ function CustomerDrawer({
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {data.role !== "CUSTOMER" && role !== "MANAGER" ? (
               <span
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-400"
@@ -1037,6 +1055,35 @@ function CustomerDrawer({
                 تمدید خودکار
               </Button>
             ) : null}
+            {canBlock ? (
+              data.is_blocked ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                  onClick={() => {
+                    setNotice("")
+                    setBlockMode("unblock")
+                  }}
+                >
+                  <Unlock className="h-4 w-4" />
+                  رفع بلاک
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-rose-200 text-rose-700 hover:bg-rose-50"
+                  onClick={() => {
+                    setNotice("")
+                    setBlockMode("block")
+                  }}
+                >
+                  <Ban className="h-4 w-4" />
+                  بلاک کردن
+                </Button>
+              )
+            ) : null}
             <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">
               <X className="h-5 w-5" />
             </button>
@@ -1051,6 +1098,22 @@ function CustomerDrawer({
           {notice ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
               {notice}
+            </div>
+          ) : null}
+
+          {data.is_blocked ? (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+              <p className="font-bold">این حساب بلاک شده است</p>
+              {data.block_reason ? (
+                <p className="mt-1 text-xs leading-6">
+                  <span className="font-medium">دلیل بلاک:</span> {data.block_reason}
+                </p>
+              ) : null}
+              {data.block_date ? (
+                <p className="mt-0.5 text-[11px] text-rose-600">
+                  تاریخ بلاک: {formatDateTime(data.block_date)}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -1393,6 +1456,161 @@ function CustomerDrawer({
           }}
         />
       ) : null}
+
+      {blockMode ? (
+        <BlockUserDialog
+          customer={data}
+          mode={blockMode}
+          onClose={() => setBlockMode(null)}
+          onDone={() => {
+            const wasBlock = blockMode === "block"
+            setBlockMode(null)
+            setNotice(
+              wasBlock
+                ? "کاربر بلاک شد و همهٔ نشست‌های فعال او بسته شد."
+                : "رفع بلاک انجام شد؛ کاربر می‌تواند دوباره وارد شود.",
+            )
+            void loadDetail()
+            onChanged()
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function BlockUserDialog({
+  customer,
+  mode,
+  onClose,
+  onDone,
+}: {
+  customer: CustomerRow
+  mode: "block" | "unblock"
+  onClose: () => void
+  onDone: () => void
+}) {
+  const isBlock = mode === "block"
+  const [reason, setReason] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState("")
+
+  async function submit(): Promise<void> {
+    setError("")
+    const trimmed = reason.trim()
+    if (isBlock && !trimmed) {
+      setError("دلیل بلاک کردن کاربر الزامی است.")
+      return
+    }
+    if (isBlock && trimmed.length > 250) {
+      setError("دلیل بلاک کردن حداکثر ۲۵۰ کاراکتر است.")
+      return
+    }
+    setSaving(true)
+    try {
+      if (isBlock) {
+        await api.post(`/panel/customers/${customer.id}/block/`, { reason: trimmed })
+      } else {
+        await api.post(`/panel/customers/${customer.id}/unblock/`, {})
+      }
+      onDone()
+    } catch (err) {
+      setError(extractError(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm"
+      onClick={(event) => {
+        event.stopPropagation()
+        onClose()
+      }}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
+              {isBlock ? (
+                <Ban className="h-5 w-5 text-rose-600" />
+              ) : (
+                <Unlock className="h-5 w-5 text-emerald-600" />
+              )}
+              {isBlock ? "بلاک کردن کاربر" : "رفع بلاک کاربر"}
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">{customer.display_name}</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {isBlock ? (
+          <>
+            <p className="mt-3 text-xs leading-6 text-slate-600">
+              با بلاک کردن، این کاربر دیگر نمی‌تواند با رمز عبور یا کد پیامکی وارد پنل کاربری شود
+              و همهٔ نشست‌های فعال او بلافاصله بسته می‌شوند. هنگام تلاش برای ورود، پیام
+              «اکانت شما بلاک شده است» به او نمایش داده می‌شود.
+            </p>
+            <label className="mt-4 block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">
+                دلیل بلاک کردن <span className="text-rose-500">*</span>
+              </span>
+              <textarea
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                maxLength={250}
+                rows={4}
+                placeholder="دلیل بلاک کردن را بنویسید تا بعداً مشخص باشد..."
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm leading-6 text-slate-900 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100"
+              />
+              <span className="mt-1 block text-[11px] text-slate-400">
+                {reason.trim().length} / ۲۵۰ کاراکتر
+              </span>
+            </label>
+          </>
+        ) : (
+          <p className="mt-3 text-xs leading-6 text-slate-600">
+            بلاک این کاربر برداشته می‌شود و او می‌تواند دوباره با رمز عبور یا کد پیامکی وارد پنل
+            کاربری شود. دلیل آخرین بلاک برای سابقه باقی می‌ماند.
+          </p>
+        )}
+
+        {error ? (
+          <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="mt-4 flex items-center justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={onClose} disabled={saving}>
+            انصراف
+          </Button>
+          <Button
+            variant={isBlock ? "destructive" : "primary"}
+            size="sm"
+            onClick={() => void submit()}
+            disabled={saving}
+          >
+            {saving ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isBlock ? (
+              <Ban className="h-4 w-4" />
+            ) : (
+              <Unlock className="h-4 w-4" />
+            )}
+            {isBlock ? "بلاک کردن" : "رفع بلاک"}
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }
