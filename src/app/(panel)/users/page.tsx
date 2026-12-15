@@ -158,8 +158,25 @@ interface CustomerDetail {
     paid_at: string | null
     created_at: string
     invoice_id: string
+    invoice_status: string
     organization: string
     plan: string | null
+    service: string | null
+    description: string
+    account_id: number
+    account_name: string
+    account_mobile: string
+  }[]
+  related_accounts: {
+    id: number
+    display_name: string
+    username: string
+    mobile: string
+    email: string
+    national_id: string
+    total_paid: number
+    payments_count: number
+    created_at: string | null
   }[]
   wallet_charges: {
     id: string
@@ -1172,6 +1189,12 @@ function CustomerDrawer({
               </SectionCard>
 
               <SectionCard title="پرداختی‌ها" count={detail.payments.length} icon={CreditCard}>
+                {detail.related_accounts.length > 0 ? (
+                  <p className="mb-2 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-[11px] text-indigo-700">
+                    شامل پرداخت‌های حساب‌های مرتبط با همین کد ملی (
+                    {formatNumber(detail.related_accounts.length)} حساب).
+                  </p>
+                ) : null}
                 {detail.payments.length === 0 ? (
                   <Empty text="پرداختی ثبت نشده است." />
                 ) : (
@@ -1182,13 +1205,62 @@ function CustomerDrawer({
                         className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-slate-800">{formatToman(payment.amount)}</p>
+                          <div className="flex flex-wrap items-baseline gap-2">
+                            <p className="text-sm font-medium text-slate-800">
+                              {formatToman(payment.amount)}
+                            </p>
+                            <p className="truncate text-xs text-slate-700">
+                              {payment.service || payment.plan || "سرویس نامشخص"}
+                            </p>
+                          </div>
                           <p className="text-[11px] text-slate-400">
-                            {payment.gateway || "درگاه"} · {formatDateTime(payment.paid_at || payment.created_at)}
-                            {payment.plan ? ` · ${payment.plan}` : ""}
+                            {formatDateTime(payment.paid_at || payment.created_at)} ·{" "}
+                            {payment.gateway || "درگاه"}
+                            {payment.account_id !== detail.customer.id
+                              ? ` · حساب ${payment.account_name}${
+                                  payment.account_mobile ? ` (${payment.account_mobile})` : ""
+                                }`
+                              : ""}
                           </p>
                         </div>
                         <StatusChip status={payment.status} map={PAYMENT_STATUS} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </SectionCard>
+
+              <SectionCard
+                title="حساب‌های مرتبط (کد ملی یکسان)"
+                count={detail.related_accounts.length}
+                icon={Users}
+              >
+                {detail.related_accounts.length === 0 ? (
+                  <Empty text="حساب دیگری با این کد ملی ثبت نشده است." />
+                ) : (
+                  <div className="space-y-2">
+                    {detail.related_accounts.map((account) => (
+                      <div
+                        key={account.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-slate-800">
+                            {account.display_name}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            {account.mobile || account.email || `کاربر #${account.id}`}
+                            {account.national_id ? ` · کد ملی ${account.national_id}` : ""}
+                          </p>
+                        </div>
+                        <div className="text-left">
+                          <p className="text-xs font-medium text-emerald-700">
+                            {formatToman(account.total_paid)}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            {formatNumber(account.payments_count)} پرداخت موفق
+                          </p>
+                        </div>
                       </div>
                     ))}
                   </div>
