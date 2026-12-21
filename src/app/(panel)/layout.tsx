@@ -58,6 +58,7 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   subscriptions: CreditCard,
   invoices: ReceiptText,
   proforma: FileText,
+  letters: FileText,
   dedicated: Server,
   expenses: Wallet,
   haioflash: Cpu,

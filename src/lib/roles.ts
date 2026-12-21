@@ -267,6 +267,14 @@ export const NAV_ITEMS: NavItem[] = [
     group: "finance",
   },
   {
+    key: "letters",
+    href: "/letters",
+    title: "نامه‌های اداری",
+    description: "تولید نامه روی سربرگ هایو، بایگانی، چاپ و PDF",
+    roles: ["MANAGER", "OFFICE"],
+    group: "finance",
+  },
+  {
     key: "users",
     href: "/users",
     title: "کاربران",
