@@ -149,6 +149,13 @@ export const NAV_ITEMS: NavItem[] = [
     description: "درخواست‌های پشتیبانی هوشمند، گفت‌وگو و پاسخ کارشناس",
     roles: ["MANAGER", "OFFICE", "TECHNICAL"],
     group: "support",
+    children: [
+      {
+        key: "bale-replies",
+        href: "/smartdesk/bale-replies",
+        title: "جواب کاربران در ربات بله",
+      },
+    ],
   },
   {
     key: "crm",
