@@ -388,6 +388,164 @@ const IP_STATE_STYLE: Record<string, { label: string; chip: string }> = {
   unregistered: { label: "خارج از استخر", chip: "bg-slate-100 text-slate-500" },
 }
 
+type UnregisteredGroup = "node" | "network" | "legacy" | "lxd"
+
+interface UnregisteredIpInfo {
+  group: UnregisteredGroup
+  kind: string
+  title: string
+  detail: string
+}
+
+// ریز ممیزی‌شدهٔ آی‌پی‌های «خارج از استخر» (۲۰۲۶-۱۲-۲۷) برای تصمیم‌گیری دربارهٔ
+// اینکه کدام مورد باید نگه داشته یا حذف/پاک‌سازی شود. این آدرس‌ها در استخر
+// haioflash_ipaddress ثبت نیستند و قابل تخصیص خودکار به مشتری نمی‌باشند.
+const UNREGISTERED_GROUP_ORDER: UnregisteredGroup[] = ["node", "network", "legacy", "lxd"]
+
+const UNREGISTERED_GROUP_META: Record<UnregisteredGroup, { label: string; note: string; chip: string }> = {
+  node: {
+    label: "نودهای زیرساخت",
+    note: "آی‌پی خود نودهای فیزیکی؛ زیرساخت فعال — قابل حذف نیست",
+    chip: "bg-indigo-50 text-indigo-700",
+  },
+  network: {
+    label: "شبکه / گیت‌وی / برودکست",
+    note: "آدرس‌های رزرو شبکه؛ قابل تخصیص به سرور نیستند",
+    chip: "bg-sky-50 text-sky-700",
+  },
+  legacy: {
+    label: "هاست‌های زندهٔ قدیمی خارج از هایوفلش",
+    note: "پاسخ پینگ دارند و زیرساخت/سرویس قدیمی روی آن‌ها بالاست — قبل از هر حذف باید بررسی شود",
+    chip: "bg-amber-50 text-amber-700",
+  },
+  lxd: {
+    label: "ماشین LXD قدیمی متوقف",
+    note: "ماشین قدیمی LXD متوقف با پینگ نداده — کاندید بررسی برای پاک‌سازی",
+    chip: "bg-slate-100 text-slate-600",
+  },
+}
+
+const UNREGISTERED_IP_NOTES: Record<string, UnregisteredIpInfo> = {
+  // نودهای زیرساخت (۳)
+  "94.182.94.3": {
+    group: "node",
+    kind: "نود",
+    title: "node60",
+    detail: "آی‌پی نود ۶۰ — میزبان panel.haio.ir و سرویس‌های Dokploy/ذخیره‌سازی؛ زیرساخت فعال",
+  },
+  "94.182.94.8": {
+    group: "node",
+    kind: "نود",
+    title: "node62 / Tehran-Node-02 (th2)",
+    detail: "آی‌پی نود ۶۲ — نود هایوفلش تهران ۲؛ br0 آن هم 94.182.94.8 و هم 94.182.172.64 را دارد",
+  },
+  "94.182.94.11": {
+    group: "node",
+    kind: "نود",
+    title: "node57 / Tehran-Node-01 (th1)",
+    detail: "آی‌پی نود ۵۷ — نود هایوفلش تهران ۱ (SSH روی پورت ۲۲۸۰)؛ زیرساخت فعال",
+  },
+  // شبکه / گیت‌وی / برودکست (۷)
+  "94.182.94.0": {
+    group: "network",
+    kind: "شبکه",
+    title: "آدرس شبکه",
+    detail: "آدرس ابتدای رنج 94.182.94.0/26؛ قابل تخصیص نیست",
+  },
+  "94.182.94.1": {
+    group: "network",
+    kind: "گیت‌وی",
+    title: "گیت‌وی رنج 94",
+    detail: "گیت‌وی رنج 94.182.94.0/26؛ قابل تخصیص نیست",
+  },
+  "94.182.94.63": {
+    group: "network",
+    kind: "برودکست",
+    title: "برودکست رنج 94",
+    detail: "آدرس برودکست رنج 94.182.94.0/26؛ قابل تخصیص نیست",
+  },
+  "94.182.172.64": {
+    group: "network",
+    kind: "میزبان br0",
+    title: "آی‌پی br0 نود node62",
+    detail: "روی نود node62 به‌عنوان آی‌پی br0 استفاده می‌شود؛ دارای DHCP جداگانه نیست",
+  },
+  "94.182.172.65": {
+    group: "network",
+    kind: "گیت‌وی",
+    title: "گیت‌وی رنج 172",
+    detail: "گیت‌وی رنج 94.182.172.64/26؛ قابل تخصیص نیست",
+  },
+  "94.182.172.126": {
+    group: "network",
+    kind: "انتهای رنج",
+    title: "رزرو انتهای رنج 172",
+    detail: "از آدرس‌های انتهایی/شبکهٔ رنج ۶۴تایی؛ قابل تخصیص نیست",
+  },
+  "94.182.172.127": {
+    group: "network",
+    kind: "برودکست",
+    title: "برودکست رنج 172",
+    detail: "آدرس برودکست رنج 94.182.172.64/26؛ قابل تخصیص نیست",
+  },
+  // هاست‌های زندهٔ قدیمی خارج از هایوفلش (۸)
+  "94.182.94.7": {
+    group: "legacy",
+    kind: "WordPress / Apache",
+    title: "سایت قدیمی Newsletter",
+    detail: "روی لینک فیزیکی/سوییچ؛ پاسخ پینگ دارد — جزو هایوفلش نیست",
+  },
+  "94.182.94.18": {
+    group: "legacy",
+    kind: "nginx",
+    title: "ریدایرکت به pam.haiocloud.com",
+    detail: "nginx با ریدایرکت 307؛ پاسخ پینگ دارد — سرویس قدیمی خارج از هایوفلش",
+  },
+  "94.182.94.24": {
+    group: "legacy",
+    kind: "nginx 503",
+    title: "سرویس موقتاً در دسترس نیست",
+    detail: "nginx با کد 503؛ پاسخ پینگ دارد — سرویس قدیمی",
+  },
+  "94.182.94.37": {
+    group: "legacy",
+    kind: "nginx 403",
+    title: "Ubuntu / nginx (403 Forbidden)",
+    detail: "پاسخ پینگ دارد — سرویس قدیمی خارج از هایوفلش",
+  },
+  "94.182.94.41": {
+    group: "legacy",
+    kind: "ریدایرکت",
+    title: "ریدایرکت به doc.haiocloud.com",
+    detail: "nginx؛ پاسخ پینگ دارد — مستندات قدیمی (Discourse)",
+  },
+  "94.182.94.45": {
+    group: "legacy",
+    kind: "WAF",
+    title: "صفحه SafeLine WAF (404)",
+    detail: "پاسخ پینگ دارد — سرویس قدیمی خارج از هایوفلش",
+  },
+  "94.182.94.49": {
+    group: "legacy",
+    kind: "nginx default",
+    title: "صفحه پیش‌فرض Welcome to nginx",
+    detail: "nginx/1.18 Ubuntu؛ پاسخ پینگ دارد — سرویس قدیمی",
+  },
+  "94.182.172.70": {
+    group: "legacy",
+    kind: "mail.haio.ir",
+    title: "LXD VM98055768 روی node62 (در حال اجرا)",
+    detail: "سرور ایمیل mail.haio.ir؛ مالک LXD: user 2684 (matinzamani14021380@gmail.com)؛ پاسخ پینگ دارد",
+  },
+  // LXD قدیمی متوقف (۱)
+  "94.182.172.125": {
+    group: "lxd",
+    kind: "LXD Stopped",
+    title: "VM92020375 روی node57 (متوقف)",
+    detail: "ماشین قدیمی LXD متوقف؛ مالک LXD: user 28013 (bkraad@gmail.com)؛ پاسخ پینگ ندارد",
+  },
+}
+
 const PLAN_TYPE_OPTIONS = [
   { value: "general_purpose", label: "عمومی" },
   { value: "traffic_optimized", label: "ترافیک بالا" },
@@ -1076,6 +1234,13 @@ export default function HaioflashPage() {
 
   const vmSummary = vmData?.summary
   const ipSummary = ipData?.summary
+  const unregisteredBreakdown = UNREGISTERED_GROUP_ORDER.map((group) => ({
+    group,
+    ...UNREGISTERED_GROUP_META[group],
+    items: Object.entries(UNREGISTERED_IP_NOTES)
+      .filter(([, info]) => info.group === group)
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })),
+  }))
 
   return (
     <div className="space-y-6">
@@ -1710,13 +1875,61 @@ export default function HaioflashPage() {
             <MetaCard title="رزروی (بلاک/فیلتر/ایران‌اکسس)" value={formatNumber(ipSummary?.reserved)} note="قابل استفاده نیست" />
             <MetaCard title="سرور اختصاصی" value={formatNumber(ipSummary?.dedicated)} note="رزرو دست خودمان" />
             <MetaCard title="نیازمند بازپس‌گیری" value={formatNumber(ipSummary?.stale)} note="فقط ردیف حذف‌شده مانده" />
-            <MetaCard title="خارج از استخر" value={formatNumber(ipSummary?.unregistered)} note={`قابل استفاده در مجموع: ${formatNumber(ipSummary?.usable)}`} />
+            <MetaCard title="خارج از استخر" value={formatNumber(ipSummary?.unregistered)} note={`غیرقابل تخصیص خودکار — آزاد واقعی: ${formatNumber(ipSummary?.free)}`} />
           </div>
 
           <p className="text-xs text-slate-400">
             کل فضای شاتل تهران {formatNumber(ipSummary?.total)} آی‌پی در {formatNumber(ipSummary?.range_count)} رنج ۶۴تایی (۹۴٫۱۸۲٫۹۴٫۰–۶۳ و ۹۴٫۱۸۲٫۱۷۲٫۶۴–۱۲۷) است؛
             {" "}{formatNumber(ipSummary?.vm_claim_count)} سرور روی این فضا ثبت‌شده و رنج‌های خارج از ایران نمایش داده نمی‌شوند.
           </p>
+
+          <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/40 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-amber-900">
+                  ریز {formatNumber(ipSummary?.unregistered)} آی‌پی خارج از استخر — برای تصمیم‌گیری
+                </p>
+                <p className="mt-1 text-xs leading-5 text-amber-800">
+                  این آی‌پی‌ها در استخر <span dir="ltr" className="font-mono">haioflash_ipaddress</span> ثبت نشده‌اند و قابل تخصیص خودکار به مشتری نیستند؛
+                  {" "}ظرفیت آزاد واقعی {formatNumber(ipSummary?.free)} آی‌پی است. «قابل استفاده در مجموع» قبلی این موارد را اشتباه حساب می‌کرد.
+                  هر مورد را ببینید تا دربارهٔ نگه‌داشتن یا پاک‌سازی/حذف آن تصمیم بگیرید.
+                </p>
+              </div>
+              <span className="rounded-full bg-white px-2.5 py-1 text-[11px] text-amber-700 ring-1 ring-amber-200">
+                ممیزی ۲۰۲۶-۱۲-۲۷
+              </span>
+            </div>
+
+            <div className="grid gap-3 lg:grid-cols-2">
+              {unregisteredBreakdown.map((section) => (
+                <div key={section.group} className="rounded-lg border border-amber-200/70 bg-white p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-slate-700">
+                      {section.label}
+                      <span className="mr-1.5 text-[11px] font-normal text-slate-400">({faNumber.format(section.items.length)} مورد)</span>
+                    </p>
+                    <span className="text-[10px] text-slate-400">{section.note}</span>
+                  </div>
+                  <ul className="space-y-2.5 border-t border-slate-100 pt-2.5">
+                    {section.items.map(([address, info]) => (
+                      <li key={address} className="flex gap-2">
+                        <span className={cn("mt-0.5 inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[10px] font-medium whitespace-nowrap", section.chip)}>
+                          {info.kind}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span dir="ltr" className="font-mono text-xs font-medium text-slate-800">{address}</span>
+                            <span className="text-[11px] font-medium text-slate-600">{info.title}</span>
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-5 text-slate-500">{info.detail}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {ipSummary?.ranges.length ? (
             <div>
@@ -1808,6 +2021,7 @@ export default function HaioflashPage() {
                 ) : (
                   ipData?.results.map((ip) => {
                     const meta = IP_STATE_STYLE[ip.state]
+                    const ipNote = ip.state === "unregistered" ? UNREGISTERED_IP_NOTES[ip.address] : null
                     return (
                       <tr key={ip.address} className="border-b border-slate-100 align-top last:border-0 hover:bg-slate-50/60">
                         <td className="px-4 py-3" dir="ltr">
@@ -1839,6 +2053,14 @@ export default function HaioflashPage() {
                                   ردیف تکراری: {ip.extra_claims.map((c) => `${c.name} (${c.status_display})`).join("، ")} — سابقه را در «سوابق آی‌پی» ببینید
                                 </p>
                               ) : null}
+                            </div>
+                          ) : ipNote ? (
+                            <div>
+                              <p className="text-[11px] font-medium text-amber-700">
+                                {UNREGISTERED_GROUP_META[ipNote.group].label} · {ipNote.kind}
+                              </p>
+                              <p className="text-xs font-medium text-slate-700">{ipNote.title}</p>
+                              <p className="text-[11px] leading-5 text-slate-500">{ipNote.detail}</p>
                             </div>
                           ) : (
                             <span className="text-slate-300">—</span>
