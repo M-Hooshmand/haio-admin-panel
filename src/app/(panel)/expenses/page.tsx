@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -93,6 +94,21 @@ interface ExpenseRow {
   updated_at: string
 }
 
+interface MonthBucket {
+  key: string
+  label: string
+  start: string
+  end: string
+  count: number
+  paid_count: number
+  unpaid_count: number
+  canceled_count: number
+  paid_total: number
+  unpaid_total: number
+  canceled_total: number
+  total: number
+}
+
 interface ListResponse {
   count: number
   pages: number
@@ -100,6 +116,8 @@ interface ListResponse {
   page_size: number
   counts: Record<string, number>
   summary: Summary
+  months: MonthBucket[]
+  selected_month: string | null
   services: string[]
   providers: string[]
   results: ExpenseRow[]
@@ -204,11 +222,12 @@ function dueBadge(row: ExpenseRow): { label: string; className: string } | null 
 
 export default function ExpensesPage() {
   const { user, isLoading: authLoading } = useAuthStore()
-  const [tab, setTab] = useState<"list" | "form">("list")
+  const [tab, setTab] = useState<"list" | "months" | "form">("list")
   const [meta, setMeta] = useState<Meta | null>(null)
 
   const [rows, setRows] = useState<ExpenseRow[]>([])
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [months, setMonths] = useState<MonthBucket[]>([])
   const [services, setServices] = useState<string[]>([])
   const [providers, setProviders] = useState<string[]>([])
   const [count, setCount] = useState(0)
@@ -219,6 +238,7 @@ export default function ExpensesPage() {
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null)
   const [searchInput, setSearchInput] = useState("")
   const [search, setSearch] = useState("")
+  const [monthFilter, setMonthFilter] = useState("")
   const [statusFilter, setStatusFilter] = useState("")
   const [serviceFilter, setServiceFilter] = useState("")
   const [providerFilter, setProviderFilter] = useState("")
@@ -258,6 +278,7 @@ export default function ExpensesPage() {
     setError("")
     try {
       const params: Record<string, string | number> = { page, page_size: PAGE_SIZE }
+      if (monthFilter) params.month = monthFilter
       if (search) params.search = search
       if (statusFilter) params.status = statusFilter
       if (serviceFilter) params.service = serviceFilter
@@ -266,6 +287,7 @@ export default function ExpensesPage() {
       if (current !== requestId.current) return
       setRows(data.results)
       setSummary(data.summary)
+      setMonths(data.months ?? [])
       setServices(data.services)
       setProviders(data.providers)
       setCount(data.count)
@@ -276,7 +298,7 @@ export default function ExpensesPage() {
     } finally {
       if (current === requestId.current) setLoading(false)
     }
-  }, [page, search, statusFilter, serviceFilter, providerFilter])
+  }, [page, monthFilter, search, statusFilter, serviceFilter, providerFilter])
 
   useEffect(() => {
     void fetchMeta()
@@ -437,7 +459,9 @@ export default function ExpensesPage() {
         <p className="text-sm leading-6 text-slate-500">
           {sectionItem?.description} — فاکتورهایی که هایو به تأمین‌کننده‌ها پرداخت می‌کند
           (مثل سرورهای CDN پارس وی‌دی‌اس و سرور بکاپ فراسو). مبلغ، تاریخ صدور و مهلت پرداخت
-          اینجا ثبت می‌شود و دو روز قبل از سررسید، یادآوری به گروه بله هایو می‌رود.
+          اینجا ثبت می‌شود و دو روز قبل از سررسید، یادآوری به گروه بله هایو می‌رود. هزینه‌های
+          ماهانه دورهٔ بعد را خودکار می‌سازند و خلاصهٔ پرداخت‌شده / پرداخت‌نشدهٔ هر ماه به‌همراه
+          فهرست ماه بعد در گروه بله اعلام می‌شود.
         </p>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={() => void fetchRows()} disabled={loading}>
@@ -523,12 +547,13 @@ export default function ExpensesPage() {
         {(
           [
             ["list", "فهرست هزینه‌ها", ReceiptText],
+            ["months", "گزارش ماهانه", CalendarDays],
             ["form", editing ? "ویرایش هزینه" : "ثبت هزینهٔ جدید", Plus],
           ] as const
         ).map(([key, label, Icon]) => (
           <button
             key={key}
-            onClick={() => (key === "form" ? openNew() : setTab("list"))}
+            onClick={() => (key === "form" ? openNew() : setTab(key))}
             className={cn(
               "inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition",
               tab === key
@@ -542,9 +567,118 @@ export default function ExpensesPage() {
         ))}
       </div>
 
+      {tab === "months" && (
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-800">گزارش دوره‌ای ماهانه</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  هر ماه بر اساس مهلت پرداخت فاکتورها؛ برای دیدن جزئیات یک ماه، روی آن کلیک کنید.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => void fetchRows()} disabled={loading}>
+                <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+                بروزرسانی
+              </Button>
+            </div>
+          </div>
+
+          {error ? (
+            <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+              {error}
+            </div>
+          ) : null}
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-right text-sm">
+                <thead className="bg-slate-50 text-xs text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">ماه (جلالی)</th>
+                    <th className="px-4 py-3 font-medium">بازهٔ سررسید</th>
+                    <th className="px-4 py-3 font-medium">پرداخت شده</th>
+                    <th className="px-4 py-3 font-medium">پرداخت نشده</th>
+                    <th className="px-4 py-3 font-medium">لغو شده</th>
+                    <th className="px-4 py-3 font-medium">مجموع</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {months.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-16 text-center text-slate-400">
+                        {loading ? "در حال دریافت گزارش ماهانه…" : "هزینه‌ای ثبت نشده است."}
+                      </td>
+                    </tr>
+                  ) : null}
+                  {months.map((month) => (
+                    <tr
+                      key={month.key}
+                      onClick={() => {
+                        setMonthFilter(month.key)
+                        setPage(1)
+                        setTab("list")
+                      }}
+                      className="cursor-pointer transition-colors hover:bg-indigo-50/50"
+                    >
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-800">{month.label}</div>
+                        <div className="mt-0.5 text-[10px] text-slate-400" dir="ltr">
+                          {month.key}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500" dir="ltr">
+                        {faDay(month.start)} → {faDay(month.end)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="text-xs font-semibold text-emerald-700">
+                          {money(month.paid_count)} فاکتور
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-500" dir="ltr">
+                          {rial(month.paid_total)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="text-xs font-semibold text-amber-700">
+                          {money(month.unpaid_count)} فاکتور
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-500" dir="ltr">
+                          {rial(month.unpaid_total)}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {money(month.canceled_count)} فاکتور
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-slate-800" dir="ltr">
+                        {rial(month.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {tab === "list" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
+            <select
+              value={monthFilter}
+              onChange={(event) => {
+                setMonthFilter(event.target.value)
+                setPage(1)
+              }}
+              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm"
+            >
+              <option value="">همه ماه‌ها</option>
+              {months.map((month) => (
+                <option key={month.key} value={month.key}>
+                  {month.label} ({money(month.paid_count)} پرداخت شده / {money(month.unpaid_count)} پرداخت نشده)
+                </option>
+              ))}
+            </select>
             <div className="relative min-w-[240px] flex-1">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <Input
